@@ -24,7 +24,7 @@ describe('MarketService', () => {
 
   it('getPredictions should GET /api/markets', () => {
     service.getPredictions().subscribe();
-    const req = httpMock.expectOne('http://localhost:8080/api/markets');
+    const req = httpMock.expectOne('http://localhost:8081/api/markets');
     expect(req.request.method).toBe('GET');
     req.flush([]);
   });

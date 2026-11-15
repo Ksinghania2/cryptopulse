@@ -9,7 +9,12 @@
 
 # OS files
 .DS_Store
-EOF
+
+# Local build artifacts
+.angular/
+dist/
+node_modules/
+.env
 
 # Python bytecode
 *.pyc

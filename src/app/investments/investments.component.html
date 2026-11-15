@@ -1,0 +1,81 @@
+<div class="investments-page">
+  <section class="investments-hero">
+    <div class="hero-copy">
+      <div class="eyebrow"><span class="eyebrow-mark">↗</span> Beyond digital assets</div>
+      <h1>Traditional long-term<br><span>investments</span></h1>
+      <p class="hero-description">
+        Explore alternative asset classes that can play a role in a diversified,
+        long-term portfolio.
+      </p>
+      <div class="hero-note">
+        <span class="note-icon">◷</span>
+        <span>Built for a longer horizon <b>·</b> Think in years, not days</span>
+      </div>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="orbit orbit-one"></div>
+      <div class="orbit orbit-two"></div>
+      <div class="orbit orbit-three"></div>
+      <div class="hero-core"><span>◆</span></div>
+      <span class="orbit-label label-gold">Au</span>
+      <span class="orbit-label label-home">⌂</span>
+      <span class="orbit-label label-leaf">◈</span>
+    </div>
+    <div class="hero-index"><span>INVESTMENT GUIDE</span><strong>01 <i>/ 05</i></strong></div>
+  </section>
+
+  <section class="intro-row" aria-labelledby="asset-heading">
+    <div>
+      <div class="section-kicker">A broader perspective</div>
+      <h2 id="asset-heading">Explore alternative assets</h2>
+      <p class="section-description">Understand what each asset may offer—and what to consider before investing.</p>
+    </div>
+    <div class="long-term-badge"><span></span> LONG-TERM VIEW</div>
+  </section>
+
+  <nav class="category-filters" aria-label="Filter investment categories">
+    <button
+      *ngFor="let category of categories"
+      type="button"
+      [class.selected]="selectedCategory === category"
+      [attr.aria-pressed]="selectedCategory === category"
+      (click)="selectCategory(category)">
+      {{ category }}
+      <span *ngIf="category === 'All assets'">{{ investments.length }}</span>
+    </button>
+  </nav>
+
+  <section class="asset-grid" aria-live="polite">
+    <article class="asset-card" *ngFor="let asset of filteredInvestments" [ngClass]="'theme-' + asset.color">
+      <div class="card-topline">
+        <div class="asset-icon" aria-hidden="true">{{ asset.icon }}</div>
+        <span class="asset-category">{{ asset.category }}</span>
+      </div>
+      <h3>{{ asset.title }}</h3>
+      <p class="asset-summary">{{ asset.summary }}</p>
+      <div class="example-list" aria-label="Examples">
+        <span *ngFor="let example of asset.examples">{{ example }}</span>
+      </div>
+      <div class="card-divider"></div>
+      <dl class="asset-facts">
+        <div>
+          <dt>Potential role</dt>
+          <dd>{{ asset.role }}</dd>
+        </div>
+        <div>
+          <dt>Liquidity</dt>
+          <dd>{{ asset.liquidity }}</dd>
+        </div>
+        <div>
+          <dt>Risk profile</dt>
+          <dd><span class="risk-pill" [ngClass]="'risk-' + asset.risk.toLowerCase().replace('–', '-')">{{ asset.risk }}</span></dd>
+        </div>
+      </dl>
+    </article>
+  </section>
+
+  <aside class="disclaimer">
+    <span class="disclaimer-icon">i</span>
+    <p><strong>Keep in mind</strong> Alternative investments can involve significant risk, fees, valuation uncertainty, and limited liquidity. Diversification does not guarantee returns. This overview is educational, not personalized investment advice.</p>
+  </aside>
+</div>

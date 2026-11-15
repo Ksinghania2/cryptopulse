@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
 
 import { WhaleService } from './whale.service';
 
@@ -6,7 +7,9 @@ describe('WhaleService', () => {
   let service: WhaleService;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({});
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient()]
+    });
     service = TestBed.inject(WhaleService);
   });
 

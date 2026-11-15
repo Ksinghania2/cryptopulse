@@ -1,8 +1,12 @@
 package com.cryptopulse.stock_dashboard.service;
 
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.server.ResponseStatusException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -19,6 +23,7 @@ import java.util.Map;
 @Service
 public class NewsService {
 
+    private static final Logger logger = LoggerFactory.getLogger(NewsService.class);
     // Public RSS Feed (Cointelegraph)
     private final String RSS_URL = "https://cointelegraph.com/rss";
     private final RestTemplate restTemplate = new RestTemplate();
@@ -63,14 +68,8 @@ public class NewsService {
                 newsList.add(news);
             }
         } catch (Exception e) {
-            e.printStackTrace();
-            // Fallback if RSS fails
-            Map<String, String> error = new HashMap<>();
-            error.put("title", "News Feed Unavailable");
-            error.put("link", "#");
-            error.put("date", "Just now");
-            error.put("source", "System");
-            newsList.add(error);
+            logger.error("Unable to fetch or parse the crypto news feed", e);
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Crypto news provider is unavailable", e);
         }
 
         return newsList;

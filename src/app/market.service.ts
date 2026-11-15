@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, timer } from 'rxjs';
-import { switchMap, map } from 'rxjs/operators';
+import { Observable, timer, throwError } from 'rxjs';
+import { catchError, exhaustMap, map } from 'rxjs/operators';
 import { environment } from '../environments/environment';
 
 export interface CryptoNews {
@@ -9,6 +9,40 @@ export interface CryptoNews {
   link: string;
   date: string;
   source: string;
+}
+
+export interface LivePrice {
+  symbol: string;
+  price: string;
+  change: string;
+  up: boolean;
+  volume?: string;
+}
+
+interface BinanceTicker {
+  symbol: string;
+  lastPrice: string;
+  priceChangePercent: string;
+  quoteVolume: string;
+}
+
+interface Rss2JsonItem {
+  title: string;
+  link: string;
+  pubDate?: string;
+  author?: string;
+  guid?: string;
+  thumbnail?: string;
+  enclosure?: { link?: string };
+}
+
+interface AlternativeMeSentimentEntry {
+  value: string;
+  value_classification: string;
+}
+
+interface AlternativeMeSentimentResponse {
+  data: AlternativeMeSentimentEntry[];
 }
 
 @Injectable({
@@ -22,10 +56,22 @@ export class MarketService {
   constructor(private http: HttpClient) {}
 
   // --- FEATURE A: LIVE CRYPTO (proxied via backend to avoid CORS) ---
-  getLivePrices(): Observable<any> {
+  getLivePrices(): Observable<LivePrice[]> {
     return timer(0, 3000).pipe(
-      switchMap(() => this.http.get(`${this.javaUrl}/prices`)),
-      map((responses: any) => responses)
+      exhaustMap(() => this.http.get<LivePrice[]>(`${this.javaUrl}/prices`).pipe(
+        catchError((backendError) => this.http.get<BinanceTicker[]>(this.binanceUrl).pipe(
+          map(tickers => tickers
+            .filter(ticker => ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'ADAUSDT'].includes(ticker.symbol))
+            .map(ticker => ({
+              symbol: ticker.symbol.replace('USDT', ''),
+              price: Number(ticker.lastPrice).toFixed(2),
+              change: Number(ticker.priceChangePercent).toFixed(2),
+              up: Number(ticker.priceChangePercent) >= 0,
+              volume: Number(ticker.quoteVolume).toLocaleString(undefined, { maximumFractionDigits: 0 })
+            }))),
+          catchError(() => throwError(() => backendError))
+        ))
+      ))
     );
   }
 
@@ -36,12 +82,46 @@ export class MarketService {
 
   // --- FEATURE C: FEAR & GREED INDEX (Java -> Alternative.me) ---
   getSentiment(): Observable<any> {
-    return this.http.get(`${this.javaUrl}/stocks/sentiment`);
+    return this.http.get(`${this.javaUrl}/stocks/sentiment`).pipe(
+      catchError(backendError => this.http.get<AlternativeMeSentimentResponse>(
+        'https://api.alternative.me/fng/',
+        { params: { limit: '2', format: 'json' } }
+      ).pipe(
+        map(response => {
+          const [current, previous] = response.data;
+          if (!current) throw new Error('Public sentiment feed returned no entries.');
+          const score = Number(current.value);
+          const previousScore = previous ? Number(previous.value) : score;
+          return {
+            score,
+            label: current.value_classification,
+            trend: score > previousScore ? 'up' : score < previousScore ? 'down' : 'same'
+          };
+        }),
+        catchError(() => throwError(() => backendError))
+      ))
+    );
   }
 
   // --- FEATURE D: LIVE NEWS (Java -> Cointelegraph RSS) ---
   getNews(): Observable<CryptoNews[]> {
-    return this.http.get<CryptoNews[]>(`${this.javaUrl}/news`);
+    return this.http.get<CryptoNews[]>(`${this.javaUrl}/news`).pipe(
+      catchError(backendError => this.http.get<{ status: string; items: Rss2JsonItem[] }>(
+        'https://api.rss2json.com/v1/api.json',
+        { params: { rss_url: 'https://cointelegraph.com/rss' } }
+      ).pipe(
+        map(feed => {
+          if (feed.status !== 'ok') throw new Error('Public news feed conversion failed.');
+          return feed.items.map(item => ({
+            title: item.title,
+            link: item.link,
+            date: item.pubDate || '',
+            source: 'Cointelegraph'
+          }));
+        }),
+        catchError(() => throwError(() => backendError))
+      ))
+    );
   }
 
   // --- FEATURE E: PREDICTION MARKETS (Java -> Voting Engine) ---

@@ -2,12 +2,17 @@ package com.cryptopulse.stock_dashboard.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.*;
 
 @Service
 public class VideoService {
 
+    private static final Logger logger = LoggerFactory.getLogger(VideoService.class);
     private final RestTemplate restTemplate = new RestTemplate();
 
     // Reputable crypto YouTube channels (verified RSS feeds)
@@ -27,12 +32,14 @@ public class VideoService {
     public List<Map<String, String>> getLatestVideos() {
         List<Map<String, String>> result = new ArrayList<>();
         Set<String> seen = new LinkedHashSet<>();
+        int reachableFeeds = 0;
 
         for (Map.Entry<String, String> ch : CHANNELS.entrySet()) {
             String channelName = ch.getKey();
             try {
                 String xml = restTemplate.getForObject("https://www.youtube.com/feeds/videos.xml?channel_id=" + ch.getValue(), String.class);
                 if (xml == null) continue;
+                reachableFeeds++;
                 java.util.regex.Matcher em = ENTRY.matcher(xml);
                 while (em.find() && result.size() < 24) {
                     String entry = em.group(1);
@@ -50,8 +57,12 @@ public class VideoService {
                     result.add(v);
                 }
             } catch (Exception e) {
-                // skip channel on failure
+                logger.warn("Unable to fetch videos for channel {}", channelName, e);
             }
+        }
+
+        if (result.isEmpty() && reachableFeeds == 0) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Video feeds are currently unreachable");
         }
 
         result.sort((a, b) -> b.getOrDefault("published", "").compareTo(a.getOrDefault("published", "")));

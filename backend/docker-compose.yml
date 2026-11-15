@@ -10,7 +10,7 @@ services:
     environment:
       POSTGRES_DB: cryptostream
       POSTGRES_USER: admin
-      POSTGRES_PASSWORD: password123
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your environment or .env file}
     volumes:
       - postgres_data_v2:/var/lib/postgresql/data
     restart: unless-stopped

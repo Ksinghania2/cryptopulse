@@ -3,6 +3,10 @@
     <div class="logo-icon">CS</div>
     <span class="brand-name">CryptoStream <span class="pro-badge">PRO</span></span>
   </div>
+  <div class="search-container">
+    <span class="search-icon">🔍</span>
+    <input type="text" placeholder="Search tokens, news, videos..." class="search-input" [(ngModel)]="searchQuery" (keyup.enter)="onSearch()">
+  </div>
   <nav class="nav-links">
     <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">Home</a>
     <a routerLink="/videos" routerLinkActive="active">Videos</a>
@@ -11,6 +15,7 @@
     <a routerLink="/regulations" routerLinkActive="active">Regulations</a>
     <a routerLink="/movements" routerLinkActive="active">Movements</a>
     <a routerLink="/markets" routerLinkActive="active">Markets</a>
+    <a class="primary-link" routerLink="/investments" routerLinkActive="active">Investments</a>
     <a routerLink="/ai" routerLinkActive="active">AI Insights</a>
     <a routerLink="/analytics" routerLinkActive="active">Analytics</a>
   </nav>
