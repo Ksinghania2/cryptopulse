@@ -17,7 +17,7 @@ export class AppComponent {
   web3Service = inject(Web3Service);
   router = inject(Router);
   private destroyRef = inject(DestroyRef);
-  user = { isConnected: false, address: '', balance: '0', repPoints: 0 };
+  user = { isConnected: false, isVerified: false, address: '', balance: '0', error: '' };
   searchQuery = '';
 
   constructor() {

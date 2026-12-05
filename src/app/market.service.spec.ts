@@ -28,4 +28,28 @@ describe('MarketService', () => {
     expect(req.request.method).toBe('GET');
     req.flush([]);
   });
+
+  it('getLivePrices should consume the backend prices event stream', () => {
+    let receivePrices: EventListenerOrEventListenerObject | undefined;
+    const close = jasmine.createSpy('close');
+    const eventSource = {
+      addEventListener: (_type: string, listener: EventListenerOrEventListenerObject) => { receivePrices = listener; },
+      close,
+      onerror: null
+    } as unknown as EventSource;
+    spyOn(window, 'EventSource').and.returnValue(eventSource);
+    const received: unknown[] = [];
+
+    const subscription = service.getLivePrices().subscribe(prices => received.push(prices));
+    const streamEvent = new MessageEvent('prices', {
+      data: JSON.stringify([{ symbol: 'BTC', price: '65000.00', change: '1.25', up: true }])
+    });
+    if (typeof receivePrices === 'function') receivePrices(streamEvent);
+    else receivePrices?.handleEvent(streamEvent);
+
+    expect(window.EventSource).toHaveBeenCalledWith('http://localhost:8081/api/prices/stream');
+    expect(received).toEqual([[{ symbol: 'BTC', price: '65000.00', change: '1.25', up: true }]]);
+    subscription.unsubscribe();
+    expect(close).toHaveBeenCalled();
+  });
 });

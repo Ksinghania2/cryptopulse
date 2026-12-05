@@ -1,6 +1,8 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
+import { HttpClient } from '@angular/common/http';
+import { BehaviorSubject, firstValueFrom } from 'rxjs';
 import { ethers } from 'ethers';
+import { environment } from '../environments/environment';
 
 // Declare the global window object for MetaMask
 declare global {
@@ -13,64 +15,95 @@ declare global {
   providedIn: 'root'
 })
 export class Web3Service {
-  private userAccount = new BehaviorSubject<any>(null);
+  private readonly javaUrl = environment.javaUrl;
+  private authToken = '';
+  private userAccount = new BehaviorSubject({ isConnected: false, isVerified: false, address: '', balance: '0', error: '' });
   user$ = this.userAccount.asObservable();
 
-  constructor() {
-    // React to MetaMask account/chain changes if the provider is available.
+  constructor(private http: HttpClient) {
     if (typeof window !== 'undefined' && typeof window.ethereum !== 'undefined') {
       window.ethereum.on('accountsChanged', (accounts: string[]) => {
+        void this.logout(false);
         if (!accounts || accounts.length === 0) {
-          this.userAccount.next({ isConnected: false, address: '', balance: '0', repPoints: 0 });
+          this.userAccount.next({ isConnected: false, isVerified: false, address: '', balance: '0', error: '' });
         } else {
-          this.refreshAccount(accounts[0]);
+          void this.refreshAccount(accounts[0]);
         }
       });
 
       window.ethereum.on('chainChanged', () => {
-        // Reload to pick up the new chain's state cleanly.
-        if (typeof window !== 'undefined') {
-          window.location.reload();
-        }
+        void this.logout(false);
+        window.location.reload();
       });
 
       window.ethereum.on('disconnect', () => {
-        this.userAccount.next({ isConnected: false, address: '', balance: '0', repPoints: 0 });
+        void this.logout(false);
+        this.userAccount.next({ isConnected: false, isVerified: false, address: '', balance: '0', error: '' });
       });
     }
   }
 
   async connectWallet() {
+    if (this.userAccount.value.isVerified) {
+      await this.logout();
+      return;
+    }
     if (typeof window.ethereum !== 'undefined') {
       try {
-        // 1. Request Access to MetaMask
         const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
-
-        await this.refreshAccount(accounts[0]);
+        const address = accounts[0] as string;
+        const provider = new ethers.BrowserProvider(window.ethereum);
+        const signer = await provider.getSigner();
+        const challenge = await firstValueFrom(this.http.post<{ message: string }>(
+          `${this.javaUrl}/auth/challenge`, { address }));
+        const signature = await signer.signMessage(challenge.message);
+        const session = await firstValueFrom(this.http.post<{ token: string; address: string }>(
+          `${this.javaUrl}/auth/verify`, { address, signature }));
+        if (session.address.toLowerCase() !== address.toLowerCase()) {
+          throw new Error('Verified address did not match the connected wallet.');
+        }
+        this.authToken = session.token;
+        await this.refreshAccount(address, true);
       } catch (error) {
-        console.error("User rejected connection", error);
+        const message = error instanceof Error ? error.message : 'Wallet verification failed.';
+        this.userAccount.next({ ...this.userAccount.value, error: message });
       }
     } else {
-      alert('MetaMask not installed! Please install it to use CryptoStream Pro.');
+      this.userAccount.next({ ...this.userAccount.value, error: 'No compatible EVM wallet was detected.' });
     }
   }
 
-  private async refreshAccount(address: string) {
+  private async refreshAccount(address: string, isVerified = false) {
     try {
       const provider = new ethers.BrowserProvider(window.ethereum);
-      const signer = await provider.getSigner();
-      const resolvedAddress = await signer.getAddress();
-      const balanceRaw = await provider.getBalance(resolvedAddress);
+      const balanceRaw = await provider.getBalance(address);
       const balance = ethers.formatEther(balanceRaw);
 
       this.userAccount.next({
         isConnected: true,
-        address: resolvedAddress,
-        balance: parseFloat(balance).toFixed(4),
-        repPoints: 500 // Starting Reputation for new users
+        isVerified,
+        address,
+        balance: Number.parseFloat(balance).toFixed(4),
+        error: ''
       });
     } catch (error) {
-      console.error('Failed to refresh account', error);
+      const message = error instanceof Error ? error.message : 'Wallet balance could not be loaded.';
+      this.userAccount.next({ ...this.userAccount.value, error: message });
     }
+  }
+
+  private async logout(revoke = true) {
+    const token = this.authToken;
+    this.authToken = '';
+    if (revoke && token) {
+      try {
+        await firstValueFrom(this.http.post(`${this.javaUrl}/auth/logout`, {}, {
+          headers: { Authorization: `Bearer ${token}` }
+        }));
+      } catch {
+        // Expiring server-side sessions are cleared automatically if revocation fails.
+      }
+    }
+    this.userAccount.next({ ...this.userAccount.value, isVerified: false, error: '' });
   }
 }

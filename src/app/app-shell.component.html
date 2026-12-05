@@ -1,28 +1,37 @@
 <header class="top-nav">
-  <div class="brand">
-    <div class="logo-icon">CS</div>
-    <span class="brand-name">CryptoStream <span class="pro-badge">PRO</span></span>
+  <div class="header-main">
+    <a class="brand" routerLink="/" aria-label="CryptoPulse home">
+      <span class="logo-icon" aria-hidden="true">CP</span>
+      <span class="brand-copy">
+        <span class="brand-name">CryptoPulse</span>
+        <span class="brand-caption">MARKET INTELLIGENCE</span>
+      </span>
+    </a>
+    <form class="search-container" role="search" (ngSubmit)="onSearch()">
+      <span class="search-icon" aria-hidden="true">⌕</span>
+      <input type="search" placeholder="Search tokens, news, videos..." aria-label="Search tokens, news, and videos" class="search-input" [(ngModel)]="searchQuery" name="search">
+      <button class="search-submit" type="submit" aria-label="Submit search">↵</button>
+    </form>
+    <div class="wallet-control">
+      <button class="wallet-btn" type="button" (click)="connectWallet()" [title]="user.isVerified ? 'End verified wallet session' : 'Sign a one-time message to prove control of this wallet. No transaction is sent.'">
+        <span class="status-dot" [class.connected]="user.isVerified"></span>
+        {{ user.isVerified ? (user.address | slice:0:6) + '... · Verified' : user.isConnected ? 'Verify wallet' : 'Connect wallet' }}
+      </button>
+      <p class="wallet-error" *ngIf="user.error" role="alert">{{ user.error }}</p>
+    </div>
   </div>
-  <div class="search-container">
-    <span class="search-icon">🔍</span>
-    <input type="text" placeholder="Search tokens, news, videos..." class="search-input" [(ngModel)]="searchQuery" (keyup.enter)="onSearch()">
-  </div>
-  <nav class="nav-links">
-    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">Home</a>
-    <a routerLink="/videos" routerLinkActive="active">Videos</a>
-    <a routerLink="/charts" routerLinkActive="active">Charts</a>
-    <a routerLink="/news" routerLinkActive="active">News</a>
-    <a routerLink="/regulations" routerLinkActive="active">Regulations</a>
-    <a routerLink="/movements" routerLinkActive="active">Movements</a>
+  <nav class="nav-links" aria-label="Main navigation">
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">Overview</a>
     <a routerLink="/markets" routerLinkActive="active">Markets</a>
     <a class="primary-link" routerLink="/investments" routerLinkActive="active">Investments</a>
-    <a routerLink="/ai" routerLinkActive="active">AI Insights</a>
+    <a routerLink="/charts" routerLinkActive="active">Charts</a>
     <a routerLink="/analytics" routerLinkActive="active">Analytics</a>
+    <a routerLink="/news" routerLinkActive="active">News</a>
+    <a routerLink="/videos" routerLinkActive="active">Videos</a>
+    <a routerLink="/regulations" routerLinkActive="active">Regulations</a>
+    <a routerLink="/movements" routerLinkActive="active">Movements</a>
+    <a routerLink="/ai" routerLinkActive="active">Market factors</a>
   </nav>
-  <button class="wallet-btn" (click)="connectWallet()">
-    <span class="status-dot" [class.connected]="user.isConnected"></span>
-    {{ user.isConnected ? (user.address | slice:0:6) + '...' : 'Connect Wallet' }}
-  </button>
 </header>
 <main class="router-outlet-wrap">
   <router-outlet></router-outlet>

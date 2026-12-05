@@ -11,7 +11,6 @@ interface InvestmentClass {
   examples: string[];
   role: string;
   liquidity: string;
-  risk: 'Moderate' | 'Moderate–high' | 'High' | 'Very high';
   color: string;
 }
 
@@ -43,7 +42,6 @@ export class InvestmentsComponent {
       examples: ['Gold', 'Silver', 'Bullion funds'],
       role: 'Potential store of value',
       liquidity: 'High to moderate',
-      risk: 'Moderate',
       color: 'gold'
     },
     {
@@ -54,7 +52,6 @@ export class InvestmentsComponent {
       examples: ['Rental property', 'Residential REITs', 'Commercial REITs'],
       role: 'Income & appreciation',
       liquidity: 'Varies by vehicle',
-      risk: 'Moderate–high',
       color: 'blue'
     },
     {
@@ -65,7 +62,6 @@ export class InvestmentsComponent {
       examples: ['Oil & energy', 'Agriculture', 'Industrial metals'],
       role: 'Inflation sensitivity',
       liquidity: 'Varies by vehicle',
-      risk: 'High',
       color: 'orange'
     },
     {
@@ -76,7 +72,6 @@ export class InvestmentsComponent {
       examples: ['Buyout funds', 'Growth equity', 'Startup funds'],
       role: 'Long-term growth potential',
       liquidity: 'Low',
-      risk: 'Very high',
       color: 'purple'
     },
     {
@@ -87,7 +82,6 @@ export class InvestmentsComponent {
       examples: ['Fine wine', 'Vintage cars', 'Graded cards'],
       role: 'Specialist diversification',
       liquidity: 'Very low',
-      risk: 'High',
       color: 'green'
     }
   ];

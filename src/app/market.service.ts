@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, timer, throwError } from 'rxjs';
+import { Observable, Subscription, timer, throwError } from 'rxjs';
 import { catchError, exhaustMap, map } from 'rxjs/operators';
 import { environment } from '../environments/environment';
 
@@ -39,6 +39,7 @@ interface Rss2JsonItem {
 interface AlternativeMeSentimentEntry {
   value: string;
   value_classification: string;
+  timestamp?: string;
 }
 
 interface AlternativeMeSentimentResponse {
@@ -55,8 +56,50 @@ export class MarketService {
 
   constructor(private http: HttpClient) {}
 
-  // --- FEATURE A: LIVE CRYPTO (proxied via backend to avoid CORS) ---
+  // --- FEATURE A: LIVE CRYPTO (SSE with REST/direct-feed fallback) ---
   getLivePrices(): Observable<LivePrice[]> {
+    return new Observable<LivePrice[]>(observer => {
+      let stream: EventSource | undefined;
+      let fallback: Subscription | undefined;
+      let receivedStreamData = false;
+      let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
+
+      const startFallback = () => {
+        if (fallback || receivedStreamData) return;
+        fallback = this.getPolledLivePrices().subscribe(observer);
+      };
+
+      try {
+        stream = new EventSource(`${this.javaUrl}/prices/stream`);
+        fallbackTimer = setTimeout(startFallback, 5000);
+        stream.addEventListener('prices', (event: MessageEvent<string>) => {
+          try {
+            const prices = JSON.parse(event.data) as LivePrice[];
+            if (!Array.isArray(prices)) throw new Error('Price stream returned an invalid payload.');
+            receivedStreamData = true;
+            if (fallbackTimer) clearTimeout(fallbackTimer);
+            fallback?.unsubscribe();
+            fallback = undefined;
+            observer.next(prices);
+          } catch {
+            stream?.close();
+            startFallback();
+          }
+        });
+        stream.onerror = startFallback;
+      } catch {
+        startFallback();
+      }
+
+      return () => {
+        if (fallbackTimer) clearTimeout(fallbackTimer);
+        fallback?.unsubscribe();
+        stream?.close();
+      };
+    });
+  }
+
+  private getPolledLivePrices(): Observable<LivePrice[]> {
     return timer(0, 3000).pipe(
       exhaustMap(() => this.http.get<LivePrice[]>(`${this.javaUrl}/prices`).pipe(
         catchError((backendError) => this.http.get<BinanceTicker[]>(this.binanceUrl).pipe(
@@ -95,7 +138,10 @@ export class MarketService {
           return {
             score,
             label: current.value_classification,
-            trend: score > previousScore ? 'up' : score < previousScore ? 'down' : 'same'
+            trend: score > previousScore ? 'up' : score < previousScore ? 'down' : 'same',
+            available: true,
+            source: 'Alternative.me',
+            updatedAt: current.timestamp ? Number(current.timestamp) * 1000 : null
           };
         }),
         catchError(() => throwError(() => backendError))
@@ -124,14 +170,8 @@ export class MarketService {
     );
   }
 
-  // --- FEATURE E: PREDICTION MARKETS (Java -> Voting Engine) ---
+  // --- FEATURE E: READ-ONLY POLYMARKET ODDS ---
   getPredictions(): Observable<any[]> {
-    // Fixed Endpoint: Now points to the real database table
     return this.http.get<any[]>(`${this.javaUrl}/markets`);
-  }
-
-  vote(id: string, type: 'YES' | 'NO'): Observable<any> {
-    // Fixed Endpoint: Matches your Java MarketController exactly
-    return this.http.post(`${this.javaUrl}/markets/${id}/vote?type=${type}`, {});
   }
 }

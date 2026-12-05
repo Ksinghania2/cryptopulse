@@ -1,75 +1,105 @@
 {
-  "version": "2.0.0",
-  "tasks": [
-    {
-      "label": "Start Docker Desktop",
-      "type": "shell",
-      "command": "docker",
-      "args": ["desktop", "start"],
-      "problemMatcher": []
-    },
-    {
-      "label": "Docker Compose Up",
-      "type": "shell",
-      "command": "docker",
-      "args": ["compose", "up", "-d"],
-      "options": {
-        "cwd": "${workspaceFolder}\\backend"
-      },
-      "problemMatcher": []
-    },
-    {
-      "label": "Frontend",
-      "type": "npm",
-      "script": "start",
-      "isBackground": true,
-      "problemMatcher": []
-    },
-    {
-      "label": "Frontend Dev Server 4201",
-      "type": "shell",
-      "command": "npm",
-      "args": ["start", "--", "--port", "4201"],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "isBackground": true,
-      "problemMatcher": []
-    },
-    {
-      "label": "Spring Boot Backend",
-      "type": "shell",
-      "command": "${workspaceFolder}\\backend\\mvnw.cmd",
-      "args": [
-        "-f",
-        "${workspaceFolder}\\backend\\pom.xml",
-        "spring-boot:run",
-        "-DskipTests"
-      ],
-      "options": {
-        "env": {
-          "DB_PASSWORD": "${env:DB_PASSWORD}"
-        }
-      },
-      "isBackground": true,
-      "problemMatcher": []
-    },
-    {
-      "label": "Frontend Tests",
-      "type": "shell",
-      "command": "npm",
-      "args": ["test", "--", "--watch=false"],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": []
-    },
-    {
-      "label": "Frontend Build",
-      "type": "npm",
-      "script": "build",
-      "group": "build",
-      "problemMatcher": []
-    }
-  ]
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Start Docker Desktop",
+			"type": "shell",
+			"command": "docker",
+			"args": [
+				"desktop",
+				"start"
+			],
+			"problemMatcher": []
+		},
+		{
+			"label": "Docker Compose Up",
+			"type": "shell",
+			"command": "docker",
+			"args": [
+				"compose",
+				"up",
+				"-d"
+			],
+			"options": {
+				"cwd": "${workspaceFolder}\\backend"
+			},
+			"problemMatcher": []
+		},
+		{
+			"label": "Frontend",
+			"type": "npm",
+			"script": "start",
+			"isBackground": true,
+			"problemMatcher": []
+		},
+		{
+			"label": "Frontend Dev Server 4201",
+			"type": "shell",
+			"command": "npm",
+			"args": [
+				"start",
+				"--",
+				"--port",
+				"4201"
+			],
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"isBackground": true,
+			"problemMatcher": []
+		},
+		{
+			"label": "Spring Boot Backend",
+			"type": "shell",
+			"command": "${workspaceFolder}\\backend\\mvnw.cmd",
+			"args": [
+				"-f",
+				"${workspaceFolder}\\backend\\pom.xml",
+				"spring-boot:run",
+				"-DskipTests"
+			],
+			"options": {
+				"env": {
+					"DB_PASSWORD": "${env:DB_PASSWORD}"
+				}
+			},
+			"isBackground": true,
+			"problemMatcher": []
+		},
+		{
+			"label": "Frontend Tests",
+			"type": "shell",
+			"command": "npm",
+			"args": [
+				"test",
+				"--",
+				"--watch=false"
+			],
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"problemMatcher": []
+		},
+		{
+			"label": "Frontend Build",
+			"type": "npm",
+			"script": "build",
+			"group": "build",
+			"problemMatcher": []
+		},
+		{
+			"label": "Validate Angular build",
+			"type": "shell",
+			"command": "npm",
+			"args": [
+				"run",
+				"build"
+			],
+			"isBackground": false,
+			"problemMatcher": [
+				"$tsc"
+			],
+			"group": "build"
+		}
+	]
 }

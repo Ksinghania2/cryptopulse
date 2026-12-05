@@ -1,53 +1,165 @@
 package com.cryptopulse.stock_dashboard.service;
 
 import com.cryptopulse.stock_dashboard.model.WhaleTransaction;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import java.text.DecimalFormat;
+import java.math.BigDecimal;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.WebSocket;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Deque;
 import java.util.List;
-import java.util.Random;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @Service
-public class WhaleService {
+public class WhaleService implements WebSocket.Listener {
 
-    private final Random random = new Random();
-    private final DecimalFormat df = new DecimalFormat("#,###");
+    private static final Logger logger = LoggerFactory.getLogger(WhaleService.class);
+    private static final String ALERTS_URL = "wss://leviathan.whale-alert.io/ws?api_key=";
+    private static final int MAX_TRANSACTIONS = 50;
+    private final String apiKey;
+    private final ObjectMapper objectMapper;
+    private final Deque<WhaleTransaction> transactions = new ArrayDeque<>();
+    private final StringBuilder messageBuffer = new StringBuilder();
+    private final AtomicBoolean connected = new AtomicBoolean();
+    private volatile WebSocket socket;
+    private volatile long lastUpdated;
 
-    public List<WhaleTransaction> getWhaleData() {
-        List<WhaleTransaction> transactions = new ArrayList<>();
-        
-        // Generate 5 random "Whale" movements
-        for (int i = 0; i < 5; i++) {
-            transactions.add(generateRandomTransaction());
-        }
-        
-        return transactions;
+    public WhaleService(@Value("${whale-alert.api-key:}") String apiKey, ObjectMapper objectMapper) {
+        this.apiKey = apiKey;
+        this.objectMapper = objectMapper;
     }
 
-    private WhaleTransaction generateRandomTransaction() {
-        String[] coins = {"BTC", "ETH", "SOL", "USDT", "XRP"};
-        String[] types = {"Accumulated", "Dumped", "Minted", "Burned"};
-        
-        String coin = coins[random.nextInt(coins.length)];
-        String type = types[random.nextInt(types.length)];
-        
-        // Logic: Generate realistic massive numbers
-        double amountRaw = 0;
-        double price = 0;
-        
-        switch (coin) {
-            case "BTC": amountRaw = 50 + (random.nextDouble() * 500); price = 65000; break;
-            case "ETH": amountRaw = 500 + (random.nextDouble() * 5000); price = 3500; break;
-            case "SOL": amountRaw = 10000 + (random.nextDouble() * 50000); price = 140; break;
-            case "USDT": amountRaw = 1000000 + (random.nextDouble() * 50000000); price = 1; break; // Millions
-            case "XRP": amountRaw = 500000 + (random.nextDouble() * 2000000); price = 0.60; break;
+    @PostConstruct
+    public void connectWhenConfigured() {
+        if (isConfigured()) connect();
+    }
+
+    public boolean isConfigured() {
+        return apiKey != null && !apiKey.isBlank();
+    }
+
+    public boolean isConnected() {
+        return connected.get();
+    }
+
+    public long getLastUpdated() {
+        return lastUpdated;
+    }
+
+    public List<WhaleTransaction> getWhaleData() {
+        synchronized (transactions) {
+            return Collections.unmodifiableList(new ArrayList<>(transactions));
         }
+    }
 
-        String amount = df.format(amountRaw);
-        String usdValue = "$" + df.format(amountRaw * price);
-        String wallet = "0x" + Integer.toHexString(random.nextInt());
+    private void connect() {
+        String encodedKey = URLEncoder.encode(apiKey, StandardCharsets.UTF_8);
+        HttpClient.newHttpClient().newWebSocketBuilder()
+                .buildAsync(URI.create(ALERTS_URL + encodedKey), this)
+                .whenComplete((webSocket, error) -> {
+                    if (error != null) {
+                        connected.set(false);
+                        logger.warn("Whale Alert connection failed: {}", error.getMessage());
+                        scheduleReconnect();
+                    } else {
+                        socket = webSocket;
+                    }
+                });
+    }
 
-        return new WhaleTransaction(coin, type, amount, usdValue, wallet);
+    @Override
+    public void onOpen(WebSocket webSocket) {
+        socket = webSocket;
+        connected.set(true);
+        webSocket.sendText("{\"type\":\"subscribe_alerts\",\"blockchains\":[\"bitcoin\",\"ethereum\",\"solana\"],\"min_value_usd\":1000000}", true);
+        webSocket.request(1);
+    }
+
+    @Override
+    public CompletionStage<?> onText(WebSocket webSocket, CharSequence data, boolean last) {
+        synchronized (messageBuffer) {
+            messageBuffer.append(data);
+            if (last) {
+                try {
+                    addAlert(objectMapper.readTree(messageBuffer.toString()));
+                } catch (Exception exception) {
+                    logger.warn("Unable to parse Whale Alert message: {}", exception.getMessage());
+                } finally {
+                    messageBuffer.setLength(0);
+                }
+            }
+        }
+        webSocket.request(1);
+        return CompletableFuture.completedFuture(null);
+    }
+
+    @Override
+    public CompletionStage<?> onClose(WebSocket webSocket, int statusCode, String reason) {
+        connected.set(false);
+        socket = null;
+        scheduleReconnect();
+        return CompletableFuture.completedFuture(null);
+    }
+
+    @Override
+    public void onError(WebSocket webSocket, Throwable error) {
+        connected.set(false);
+        socket = null;
+        logger.warn("Whale Alert connection closed unexpectedly: {}", error.getMessage());
+        scheduleReconnect();
+    }
+
+    @PreDestroy
+    public void close() {
+        WebSocket activeSocket = socket;
+        if (activeSocket != null) activeSocket.sendClose(WebSocket.NORMAL_CLOSURE, "service shutdown");
+    }
+
+    private void scheduleReconnect() {
+        if (isConfigured()) {
+            CompletableFuture.delayedExecutor(10, TimeUnit.SECONDS).execute(this::connect);
+        }
+    }
+
+    private void addAlert(JsonNode alert) {
+        if (!"alert".equals(alert.path("type").asText())) return;
+
+        String blockchain = alert.path("blockchain").asText("unknown");
+        String transactionType = alert.path("transaction_type").asText("transfer");
+        long timestamp = alert.path("timestamp").asLong();
+        JsonNode transaction = alert.path("transaction");
+        String hash = transaction.path("hash").asText("");
+        String wallet = transaction.path("inputs").path(0).path("address").asText("Unknown address");
+
+        for (JsonNode amount : alert.path("amounts")) {
+            String coin = amount.path("symbol").asText("");
+            String quantity = amount.path("amount").asText("");
+            BigDecimal usdValue = amount.path("value_usd").decimalValue();
+            if (coin.isBlank() || quantity.isBlank() || usdValue.signum() <= 0) continue;
+
+            WhaleTransaction item = new WhaleTransaction(blockchain, coin, transactionType, quantity,
+                    String.format(java.util.Locale.US, "$%,.0f", usdValue), wallet, hash, timestamp);
+            synchronized (transactions) {
+                transactions.addFirst(item);
+                while (transactions.size() > MAX_TRANSACTIONS) transactions.removeLast();
+            }
+            lastUpdated = System.currentTimeMillis();
+        }
     }
 }

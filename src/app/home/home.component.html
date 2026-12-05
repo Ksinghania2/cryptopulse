@@ -1,92 +1,95 @@
 <div class="home-page">
   <section class="welcome-banner">
-    <div>
-      <p class="kicker">MARKETS · ASSETS · PERSPECTIVE</p>
-      <h1>Invest with the <span>long view.</span></h1>
-      <p class="welcome-copy">Explore digital markets, public companies, and traditional alternative investments in one place.</p>
-    </div>
-    <a class="explore-link" routerLink="/investments">Explore long-term investments <span aria-hidden="true">→</span></a>
-  </section>
-
-  <section class="investment-overview" aria-labelledby="investment-heading">
-    <div class="section-heading">
-      <div>
-        <p class="kicker">BEYOND CRYPTO & STOCKS</p>
-        <h2 id="investment-heading">Traditional long-term investments</h2>
-        <p>Explore five alternative asset classes as core market topics—not side features.</p>
+    <div class="welcome-copy-block">
+      <p class="kicker">CRYPTOPULSE / MARKET OVERVIEW</p>
+      <h1>Crypto markets,<br><span>with context.</span></h1>
+      <p class="welcome-copy">Live prices, market headlines, and a sourced sentiment index in one view.</p>
+      <div class="welcome-actions">
+        <a class="primary-action" routerLink="/charts">Open charts <span aria-hidden="true">↗</span></a>
+        <a class="secondary-action" routerLink="/news">Read market news</a>
       </div>
-      <a routerLink="/investments">View all investments <span aria-hidden="true">→</span></a>
     </div>
-    <div class="investment-topics">
-      <a class="investment-topic" routerLink="/investments">
-        <span class="topic-icon gold">✦</span><strong>Precious metals</strong><span>Gold · Silver</span>
-      </a>
-      <a class="investment-topic" routerLink="/investments">
-        <span class="topic-icon blue">⌂</span><strong>Real estate & REITs</strong><span>Property · Income</span>
-      </a>
-      <a class="investment-topic" routerLink="/investments">
-        <span class="topic-icon orange">◈</span><strong>Commodities</strong><span>Energy · Agriculture · Metals</span>
-      </a>
-      <a class="investment-topic" routerLink="/investments">
-        <span class="topic-icon purple">↗</span><strong>Private markets</strong><span>Private equity · Venture capital</span>
-      </a>
-      <a class="investment-topic" routerLink="/investments">
-        <span class="topic-icon green">◇</span><strong>Collectibles</strong><span>Wine · Cars · Trading cards</span>
-      </a>
-    </div>
-  </section>
-
-  <section class="market-grid" aria-label="Market dashboard">
-    <article class="panel trending-panel">
-      <div class="panel-heading"><div><p class="kicker">MARKET SNAPSHOT</p><h2>Trending crypto</h2></div><a routerLink="/charts">Charts →</a></div>
-      <p class="panel-message" *ngIf="pricesLoading">Loading crypto prices…</p>
-      <p class="panel-error" *ngIf="!pricesLoading && pricesError">{{ pricesError }}</p>
-      <div class="asset-list" *ngIf="!pricesLoading && !pricesError">
-        <div class="asset-row" *ngFor="let asset of trending">
-          <strong>{{ asset.symbol }}</strong><span>${{ asset.price }}</span>
-          <span [class.positive]="asset.up" [class.negative]="!asset.up">{{ asset.change }}</span>
-        </div>
-        <p class="panel-message" *ngIf="!trending.length">No crypto market data returned.</p>
+    <article class="btc-chart" aria-label="Bitcoin live session price chart">
+      <div class="chart-heading">
+        <div><p class="kicker">BTC / USDT</p><h2>{{ btcPrice ? '$' + btcPrice : 'Waiting for price' }}</h2></div>
+        <span class="live-state" [class.offline]="!pricesUpdatedAt && !!pricesError"><i></i>{{ pricesUpdatedAt ? 'LIVE' : pricesError ? 'OFFLINE' : 'CONNECTING' }}</span>
       </div>
+      <svg viewBox="0 0 640 170" preserveAspectRatio="none" role="img" aria-label="Bitcoin price observations during this session">
+        <line x1="0" y1="45" x2="640" y2="45"></line>
+        <line x1="0" y1="95" x2="640" y2="95"></line>
+        <line x1="0" y1="145" x2="640" y2="145"></line>
+        <polyline *ngIf="btcChartPoints" [attr.points]="btcChartPoints"></polyline>
+      </svg>
+      <div class="chart-foot"><span>Binance spot</span><span>REST refresh · 3 sec</span></div>
+      <p class="chart-note" *ngIf="btcHistory.length < 2">Session chart builds as price updates arrive.</p>
     </article>
+  </section>
 
+  <section class="market-section-heading" aria-labelledby="market-heading">
+    <div><p class="kicker">MARKET DATA</p><h2 id="market-heading">Market overview</h2></div>
+    <span class="updated-at" *ngIf="pricesUpdatedAt">Prices refreshed {{ pricesUpdatedAt | date:'shortTime' }}</span>
+  </section>
+
+  <section class="market-grid" aria-label="Market overview">
     <article class="panel prices-panel">
-      <div class="panel-heading"><div><p class="kicker">DIGITAL ASSETS</p><h2>Crypto prices</h2></div></div>
+      <div class="panel-heading"><div><p class="kicker">BINANCE · SPOT</p><h2>Crypto prices</h2></div><a routerLink="/charts">Full charts ↗</a></div>
       <p class="panel-message" *ngIf="pricesLoading">Loading prices…</p>
       <p class="panel-error" *ngIf="!pricesLoading && pricesError">{{ pricesError }}</p>
       <div class="asset-list" *ngIf="!pricesLoading && !pricesError">
         <div class="asset-row" *ngFor="let asset of cryptoMarket">
-          <strong>{{ asset.symbol }}</strong><span>${{ asset.price }}</span>
-          <span [class.positive]="asset.up" [class.negative]="!asset.up">{{ asset.change }}%</span>
+          <strong>{{ asset.symbol }}</strong><span>{{ asset.price == null ? 'Unavailable' : '$' + asset.price }}</span>
+          <span [class.positive]="asset.up === true" [class.negative]="asset.up === false">{{ asset.change == null ? 'Unavailable' : asset.change + '%' }}</span>
         </div>
         <p class="panel-message" *ngIf="!cryptoMarket.length">No crypto market data returned.</p>
       </div>
     </article>
 
+    <article class="panel news-panel">
+      <div class="panel-heading"><div><p class="kicker">COINTELEGRAPH RSS · 60 SEC REFRESH</p><h2>Market headlines</h2></div><a routerLink="/news">All news ↗</a></div>
+      <p class="panel-message" *ngIf="isLoadingNews">Loading news…</p>
+      <p class="panel-error" *ngIf="!isLoadingNews && newsError">{{ newsError }}</p>
+      <div class="news-list" *ngIf="!isLoadingNews && !newsError">
+        <a *ngFor="let article of newsArticles | slice:0:4" [href]="article.link" target="_blank" rel="noopener noreferrer">
+          <span>{{ article.title }}</span><small>{{ article.source }} · {{ article.date }}</small>
+        </a>
+        <p class="panel-message" *ngIf="!newsArticles.length">No news articles are available right now.</p>
+      </div>
+    </article>
+
+    <article class="panel sentiment-panel">
+      <div class="panel-heading"><div><p class="kicker">THIRD-PARTY INDICATOR</p><h2>Fear & Greed</h2></div><a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener noreferrer">Methodology ↗</a></div>
+      <p class="panel-message" *ngIf="isLoadingSentiment">Loading sentiment…</p>
+      <p class="panel-error" *ngIf="!isLoadingSentiment && sentimentError">{{ sentimentError }}</p>
+      <ng-container *ngIf="!isLoadingSentiment && !sentimentError">
+        <div class="sentiment-value" *ngIf="sentiment.available; else sentimentUnavailable">
+          <strong>{{ sentiment.score }}</strong><span>{{ sentiment.label }}</span>
+        </div>
+        <p class="sentiment-observed" *ngIf="sentiment.available && sentiment.updatedAt">Provider observation {{ sentiment.updatedAt | date:'medium' }}</p>
+        <ng-template #sentimentUnavailable><p class="panel-message">The provider did not return a score. No placeholder value is shown.</p></ng-template>
+        <details class="sentiment-details">
+          <summary>How to read this score</summary>
+          <p>Alternative.me publishes this 0–100 composite using volatility, momentum and volume, social activity, Bitcoin dominance, and search trends. CryptoPulse displays the provider's score; it does not calculate it.</p>
+          <a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener noreferrer">Source and methodology</a>
+        </details>
+      </ng-container>
+    </article>
+
     <article class="panel stocks-panel">
-      <div class="panel-heading"><div><p class="kicker">PUBLIC MARKETS</p><h2>Market indices</h2></div></div>
+      <div class="panel-heading"><div><p class="kicker">YAHOO FINANCE · 5 MIN CACHE</p><h2>Market indices</h2></div></div>
       <p class="panel-message" *ngIf="stocksLoading">Loading market indices…</p>
       <p class="panel-error" *ngIf="!stocksLoading && stocksError">{{ stocksError }}</p>
       <div class="asset-list" *ngIf="!stocksLoading && !stocksError">
         <div class="asset-row" *ngFor="let asset of stockMarket">
           <strong>{{ asset.symbol }}</strong><span>{{ asset.price }}</span>
-          <span [class.positive]="asset.up" [class.negative]="!asset.up">{{ asset.change }}</span>
+          <span [class.positive]="asset.up === true" [class.negative]="asset.up === false">{{ asset.change }}</span>
         </div>
         <p class="panel-message" *ngIf="!stockMarket.length">No market index data returned.</p>
       </div>
     </article>
 
-    <article class="panel sentiment-panel">
-      <div class="panel-heading"><div><p class="kicker">CRYPTO SENTIMENT</p><h2>Fear & Greed</h2></div></div>
-      <p class="panel-message" *ngIf="isLoadingSentiment">Loading sentiment…</p>
-      <p class="panel-error" *ngIf="!isLoadingSentiment && sentimentError">{{ sentimentError }}</p>
-      <div class="sentiment-value" *ngIf="!isLoadingSentiment && !sentimentError">
-        <strong>{{ sentiment.score }}</strong><span>{{ sentiment.label }}</span>
-      </div>
-    </article>
-
     <article class="panel whale-panel">
-      <div class="panel-heading"><div><p class="kicker">SAMPLE ACTIVITY · NOT CHAIN-VERIFIED</p><h2>Whale alerts</h2></div><a routerLink="/movements">Activity details →</a></div>
+      <div class="panel-heading"><div><p class="kicker">WHALE ALERT · ON-CHAIN PROVIDER</p><h2>Whale activity</h2></div><a routerLink="/movements">Activity details ↗</a></div>
+      <p class="data-disclosure">{{ whalesMessage }}</p>
       <p class="panel-message" *ngIf="isLoadingWhales">Loading whale activity…</p>
       <p class="panel-error" *ngIf="!isLoadingWhales && whalesError">{{ whalesError }}</p>
       <div class="asset-list" *ngIf="!isLoadingWhales && !whalesError">
@@ -97,33 +100,20 @@
       </div>
     </article>
 
-    <article class="panel news-panel">
-      <div class="panel-heading"><div><p class="kicker">LATEST UPDATES</p><h2>Market news</h2></div><a routerLink="/news">All news →</a></div>
-      <p class="panel-message" *ngIf="isLoadingNews">Loading news…</p>
-      <p class="panel-error" *ngIf="!isLoadingNews && newsError">{{ newsError }}</p>
-      <div class="news-list" *ngIf="!isLoadingNews && !newsError">
-        <a *ngFor="let article of filteredNews | slice:0:4" [href]="article.link" target="_blank" rel="noopener noreferrer">
-          <span>{{ article.title }}</span><small>{{ article.source }} · {{ article.date }}</small>
-        </a>
-        <p class="panel-message" *ngIf="!filteredNews.length">No news articles are available right now.</p>
-      </div>
-    </article>
-
     <article class="panel prediction-panel">
-      <div class="panel-heading"><div><p class="kicker">COMMUNITY OUTLOOK</p><h2>Prediction markets</h2></div><a routerLink="/markets">Explore →</a></div>
+      <div class="panel-heading"><div><p class="kicker">POLYMARKET · PUBLIC MARKET DATA</p><h2>Market-implied odds</h2></div><a routerLink="/markets">All markets ↗</a></div>
       <p class="panel-message" *ngIf="isLoadingPredict">Loading prediction markets…</p>
       <p class="panel-error" *ngIf="!isLoadingPredict && predictionsError">{{ predictionsError }}</p>
       <div class="prediction-list" *ngIf="!isLoadingPredict && !predictionsError">
         <div *ngFor="let market of predictionMarkets | slice:0:3">
           <strong>{{ market.event }}</strong>
-          <div class="vote-actions">
-            <button type="button" (click)="submitVote(market.id, true)">Yes {{ market.yesPercent }}%</button>
-            <button type="button" (click)="submitVote(market.id, false)">No {{ market.noPercent }}%</button>
-          </div>
+          <div class="odds-row"><span>Yes {{ market.yesPercent }}%</span><span>No {{ market.noPercent }}%</span></div>
+          <div class="odds-track"><span [style.width.%]="market.yesPercent"></span></div>
+          <a class="market-source" [href]="market.sourceUrl" target="_blank" rel="noopener noreferrer">Open market · 24h volume {{ market.volume }} ↗</a>
         </div>
         <p class="panel-message" *ngIf="!predictionMarkets.length">No prediction markets returned.</p>
       </div>
-      <p class="panel-error" *ngIf="voteError" role="alert">{{ voteError }}</p>
     </article>
   </section>
+  <p class="disclaimer">Market data is provided for information only. CryptoPulse is not financial advice.</p>
 </div>

@@ -1,14 +1,22 @@
 package com.cryptopulse.stock_dashboard.service;
 
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Service
 public class SearchService {
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final NewsService newsService;
+    private final VideoService videoService;
+    private final MarketService marketService;
+    private final PriceService priceService;
+
+    public SearchService(NewsService newsService, VideoService videoService, MarketService marketService, PriceService priceService) {
+        this.newsService = newsService;
+        this.videoService = videoService;
+        this.marketService = marketService;
+        this.priceService = priceService;
+    }
 
     public List<Map<String, Object>> search(String q) {
         if (q == null || q.trim().isEmpty()) return Collections.emptyList();
@@ -17,83 +25,69 @@ public class SearchService {
 
         // --- News results ---
         try {
-            Object newsObj = restTemplate.getForObject("http://localhost:8081/api/news", Object.class);
-            if (newsObj instanceof List) {
-                List<Map<String, Object>> news = (List<Map<String, Object>>) newsObj;
-                for (Map<String, Object> n : news) {
-                    String title = String.valueOf(n.getOrDefault("title", ""));
-                    String source = String.valueOf(n.getOrDefault("source", ""));
-                    if (title.toLowerCase().contains(query) || source.toLowerCase().contains(query)) {
-                        Map<String, Object> r = new LinkedHashMap<>();
-                        r.put("type", "news");
-                        r.put("title", title);
-                        r.put("subtitle", source);
-                        r.put("link", n.getOrDefault("link", "#"));
-                        r.put("date", n.getOrDefault("date", ""));
-                        results.add(r);
-                    }
+            for (Map<String, String> item : newsService.getCryptoNews()) {
+                String title = item.getOrDefault("title", "");
+                String source = item.getOrDefault("source", "");
+                if (title.toLowerCase().contains(query) || source.toLowerCase().contains(query)) {
+                    Map<String, Object> result = new LinkedHashMap<>();
+                    result.put("type", "news");
+                    result.put("title", title);
+                    result.put("subtitle", source);
+                    result.put("link", item.getOrDefault("link", ""));
+                    result.put("date", item.getOrDefault("date", ""));
+                    results.add(result);
                 }
             }
         } catch (Exception ignored) {}
 
         // --- Video results ---
         try {
-            Object videoObj = restTemplate.getForObject("http://localhost:8081/api/videos", Object.class);
-            if (videoObj instanceof List) {
-                List<Map<String, Object>> videos = (List<Map<String, Object>>) videoObj;
-                for (Map<String, Object> v : videos) {
-                    String title = String.valueOf(v.getOrDefault("title", ""));
-                    String channel = String.valueOf(v.getOrDefault("channel", ""));
-                    if (title.toLowerCase().contains(query) || channel.toLowerCase().contains(query)) {
-                        Map<String, Object> r = new LinkedHashMap<>();
-                        r.put("type", "video");
-                        r.put("title", title);
-                        r.put("subtitle", channel);
-                        r.put("id", v.getOrDefault("id", ""));
-                        r.put("thumbnail", v.getOrDefault("thumbnail", ""));
-                        results.add(r);
-                    }
+            for (Map<String, String> video : videoService.getLatestVideos()) {
+                String title = video.getOrDefault("title", "");
+                String channel = video.getOrDefault("channel", "");
+                if (title.toLowerCase().contains(query) || channel.toLowerCase().contains(query)) {
+                    Map<String, Object> result = new LinkedHashMap<>();
+                    result.put("type", "video");
+                    result.put("title", title);
+                    result.put("subtitle", channel);
+                    result.put("id", video.getOrDefault("id", ""));
+                    result.put("thumbnail", video.getOrDefault("thumbnail", ""));
+                    results.add(result);
                 }
             }
         } catch (Exception ignored) {}
 
         // --- Market / prediction results ---
         try {
-            Object marketsObj = restTemplate.getForObject("http://localhost:8081/api/markets", Object.class);
-            if (marketsObj instanceof List) {
-                List<Map<String, Object>> markets = (List<Map<String, Object>>) marketsObj;
-                for (Map<String, Object> m : markets) {
-                    String event = String.valueOf(m.getOrDefault("event", ""));
-                    if (event.toLowerCase().contains(query)) {
-                        Map<String, Object> r = new LinkedHashMap<>();
-                        r.put("type", "market");
-                        r.put("title", event);
-                        r.put("subtitle", "Prediction Market");
-                        r.put("yesVotes", m.getOrDefault("yesVotes", 0));
-                        r.put("noVotes", m.getOrDefault("noVotes", 0));
-                        results.add(r);
-                    }
+            for (com.cryptopulse.stock_dashboard.model.Market market : marketService.getAllMarkets()) {
+                String event = market.getEvent();
+                if (event.toLowerCase().contains(query)) {
+                    Map<String, Object> result = new LinkedHashMap<>();
+                    result.put("type", "market");
+                    result.put("title", event);
+                    result.put("subtitle", "Polymarket · public odds");
+                    result.put("yesPercent", market.getYesPercent());
+                    result.put("noPercent", market.getNoPercent());
+                    result.put("volume", market.getVolume());
+                    result.put("sourceUrl", market.getSourceUrl());
+                    results.add(result);
                 }
             }
         } catch (Exception ignored) {}
 
         // --- Token / coin results (from prices) ---
         try {
-            Object pricesObj = restTemplate.getForObject("http://localhost:8081/api/prices", Object.class);
-            if (pricesObj instanceof List) {
-                List<Map<String, Object>> prices = (List<Map<String, Object>>) pricesObj;
-                for (Map<String, Object> p : prices) {
-                    String symbol = String.valueOf(p.getOrDefault("symbol", ""));
-                    if (symbol.toLowerCase().contains(query)) {
-                        Map<String, Object> r = new LinkedHashMap<>();
-                        r.put("type", "token");
-                        r.put("title", symbol);
-                        r.put("subtitle", "Cryptocurrency");
-                        r.put("price", p.getOrDefault("price", "---"));
-                        r.put("change", p.getOrDefault("change", "0"));
-                        r.put("up", p.getOrDefault("up", true));
-                        results.add(r);
-                    }
+            for (Map<String, Object> price : priceService.getLivePrices()) {
+                String symbol = String.valueOf(price.getOrDefault("symbol", ""));
+                if (symbol.toLowerCase().contains(query)) {
+                    Map<String, Object> result = new LinkedHashMap<>();
+                    result.put("type", "token");
+                    result.put("title", symbol);
+                    result.put("subtitle", "Cryptocurrency");
+                    result.put("price", price.get("price"));
+                    result.put("change", price.get("change"));
+                    result.put("up", price.get("up"));
+                    results.add(result);
                 }
             }
         } catch (Exception ignored) {}

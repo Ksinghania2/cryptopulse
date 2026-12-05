@@ -60,6 +60,9 @@ public class StockService {
                 JsonNode meta = root.path("chart").path("result").get(0).path("meta");
                 double currentPrice = meta.path("regularMarketPrice").asDouble();
                 double previousClose = meta.path("chartPreviousClose").asDouble();
+                if (!Double.isFinite(currentPrice) || !Double.isFinite(previousClose) || currentPrice <= 0 || previousClose <= 0) {
+                    throw new IllegalStateException("Yahoo Finance returned incomplete market data.");
+                }
 
                 double changeRaw = currentPrice - previousClose;
                 double changePercent = (changeRaw / previousClose) * 100;
@@ -69,32 +72,33 @@ public class StockService {
                 stock.put("price", String.format("%,.2f", currentPrice)); 
                 stock.put("change", String.format("%+.2f%%", changePercent));
                 stock.put("up", changePercent >= 0);
+                stock.put("available", true);
 
                 marketData.add(stock);
 
             } catch (Exception e) {
-                logger.error("Yahoo Finance Blocked/Failed for {}: {}", names[i], e.getMessage());
+                logger.warn("Yahoo Finance unavailable for {}: {}", names[i], e.getMessage());
                 Map<String, Object> fallback = new HashMap<>();
                 fallback.put("symbol", names[i]);
-                fallback.put("price", "---");
-                fallback.put("change", "0.00%");
-                fallback.put("up", true);
+                fallback.put("price", "Unavailable");
+                fallback.put("change", "Unavailable");
+                fallback.put("up", null);
+                fallback.put("available", false);
                 marketData.add(fallback);
             }
         }
         return marketData;
     }
 
-    // 2. SENTIMENT PROXY (Alternative.me) - DEBUG MODE
+    // 2. SENTIMENT PROXY (Alternative.me)
     @Cacheable("sentiment")
     public Map<String, Object> getSentiment() {
-        logger.info("Fetching REAL data from Alternative.me (Not Cached)...");
+        logger.info("Fetching data from Alternative.me...");
 
-        String url = "https://api.alternative.me/fng/?limit=1"; 
+        String url = "https://api.alternative.me/fng/?limit=1";
         Map<String, Object> result = new HashMap<>();
 
         try {
-            // STEP 1: Better Disguise (Full Browser Headers)
             HttpHeaders headers = new HttpHeaders();
             headers.set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
             headers.set("Accept", "application/json, text/plain, */*");
@@ -102,16 +106,17 @@ public class StockService {
             
             HttpEntity<String> entity = new HttpEntity<>(headers);
 
-            // STEP 2: Fetch Data
             ResponseEntity<String> response = restTemplate.exchange(url, HttpMethod.GET, entity, String.class);
             
             JsonNode root = mapper.readTree(response.getBody());
             
-            // STEP 3: Parse (Safely)
             if (root.has("data") && root.path("data").size() > 0) {
                 JsonNode today = root.path("data").get(0);
                 result.put("score", today.path("value").asInt());
                 result.put("label", today.path("value_classification").asText());
+                result.put("available", true);
+                result.put("source", "Alternative.me");
+                result.put("updatedAt", today.path("timestamp").asLong(0) * 1000);
             } else {
                 throw new RuntimeException("API returned valid JSON but no 'data' field found.");
             }
@@ -119,12 +124,12 @@ public class StockService {
             return result;
 
         } catch (Exception e) {
-            logger.error("SENTIMENT FETCH FAILED! Error: {}", e.getMessage());
-            e.printStackTrace(); 
-            
-            // Fallback
-            result.put("score", 50);
-            result.put("label", "Neutral (Error)");
+            logger.warn("Alternative.me sentiment is unavailable: {}", e.getMessage());
+            result.put("score", null);
+            result.put("label", "Unavailable");
+            result.put("available", false);
+            result.put("source", "Alternative.me");
+            result.put("updatedAt", null);
             return result;
         }
     }

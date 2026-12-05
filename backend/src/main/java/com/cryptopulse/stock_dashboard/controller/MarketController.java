@@ -21,9 +21,4 @@ public class MarketController {
         return marketService.getAllMarkets();
     }
 
-    // Changed Long id to String id
-    @PostMapping("/{id}/vote")
-    public Market castVote(@PathVariable String id, @RequestParam String type) {
-        return marketService.registerVote(id, type);
-    }
 }

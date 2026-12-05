@@ -29,6 +29,9 @@ public class PriceService {
                 JsonNode n = mapper.readTree(body);
                 double last = n.path("lastPrice").asDouble();
                 double pct = n.path("priceChangePercent").asDouble();
+                if (!Double.isFinite(last) || last <= 0 || !Double.isFinite(pct)) {
+                    throw new IllegalStateException("Binance returned an invalid ticker response.");
+                }
                 Map<String, Object> m = new HashMap<>();
                 m.put("symbol", s);
                 m.put("price", String.format("%.2f", last));
@@ -40,9 +43,10 @@ public class PriceService {
             } catch (Exception e) {
                 Map<String, Object> m = new HashMap<>();
                 m.put("symbol", s);
-                m.put("price", "---");
-                m.put("change", "0.00");
-                m.put("up", true);
+                m.put("price", null);
+                m.put("change", null);
+                m.put("up", null);
+                m.put("available", false);
                 out.add(m);
             }
         }

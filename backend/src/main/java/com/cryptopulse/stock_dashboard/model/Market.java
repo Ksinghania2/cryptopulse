@@ -1,46 +1,33 @@
 package com.cryptopulse.stock_dashboard.model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-
-@Entity
-@Table(name = "markets")
 public class Market {
 
-    @Id
-    private String id; // Changed to String to match your repository (e.g., "BTC")
+    private String id;
     private String event;
-    private int yesVotes;
-    private int noVotes;
+    private int yesPercent;
+    private int noPercent;
     private String volume;
+    private String sourceUrl;
+    private String updatedAt;
 
-    // 1. Empty constructor required by Hibernate/Spring JPA
     public Market() {
     }
 
-    // 2. 5-Argument constructor required by your PredictionService
-    public Market(String id, String event, int yesVotes, int noVotes, String volume) {
+    public Market(String id, String event, int yesPercent, int noPercent, String volume, String sourceUrl, String updatedAt) {
         this.id = id;
         this.event = event;
-        this.yesVotes = yesVotes;
-        this.noVotes = noVotes;
+        this.yesPercent = yesPercent;
+        this.noPercent = noPercent;
         this.volume = volume;
+        this.sourceUrl = sourceUrl;
+        this.updatedAt = updatedAt;
     }
 
-    // --- Getters and Setters ---
     public String getId() { return id; }
-    public void setId(String id) { this.id = id; }
-
     public String getEvent() { return event; }
-    public void setEvent(String event) { this.event = event; }
-
-    public int getYesVotes() { return yesVotes; }
-    public void setYesVotes(int yesVotes) { this.yesVotes = yesVotes; }
-
-    public int getNoVotes() { return noVotes; }
-    public void setNoVotes(int noVotes) { this.noVotes = noVotes; }
-
+    public int getYesPercent() { return yesPercent; }
+    public int getNoPercent() { return noPercent; }
     public String getVolume() { return volume; }
-    public void setVolume(String volume) { this.volume = volume; }
+    public String getSourceUrl() { return sourceUrl; }
+    public String getUpdatedAt() { return updatedAt; }
 }

@@ -13,8 +13,11 @@
 # Local build artifacts
 .angular/
 dist/
+coverage/
 node_modules/
 .env
+/backups/
+/.tsupgrader/
 
 # Python bytecode
 *.pyc

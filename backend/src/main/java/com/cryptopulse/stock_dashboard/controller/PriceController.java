@@ -1,6 +1,7 @@
 package com.cryptopulse.stock_dashboard.controller;
 
 import com.cryptopulse.stock_dashboard.service.PriceService;
+import jakarta.annotation.PreDestroy;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
@@ -9,6 +10,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.TimeUnit;
 
 @RestController
@@ -27,24 +30,35 @@ public class PriceController {
         return priceService.getLivePrices();
     }
 
-    // Server-Sent Events stream for real-time price updates (replaces polling)
     @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter streamPrices() {
         SseEmitter emitter = new SseEmitter(0L);
-        Runnable task = () -> {
+        AtomicReference<ScheduledFuture<?>> scheduledTask = new AtomicReference<>();
+        Runnable cancelTask = () -> {
+            ScheduledFuture<?> task = scheduledTask.get();
+            if (task != null) task.cancel(false);
+        };
+        ScheduledFuture<?> task = scheduler.scheduleAtFixedRate(() -> {
             try {
-                while (true) {
-                    List<Map<String, Object>> prices = priceService.getLivePrices();
-                    emitter.send(SseEmitter.event().name("prices").data(prices));
-                    Thread.sleep(3000);
-                }
+                List<Map<String, Object>> prices = priceService.getLivePrices();
+                emitter.send(SseEmitter.event().name("prices").data(prices));
             } catch (Exception e) {
+                cancelTask.run();
                 emitter.completeWithError(e);
             }
-        };
-        scheduler.execute(task);
-        emitter.onCompletion(() -> {});
-        emitter.onTimeout(emitter::complete);
+        }, 0, 3, TimeUnit.SECONDS);
+        scheduledTask.set(task);
+        emitter.onCompletion(cancelTask);
+        emitter.onTimeout(() -> {
+            cancelTask.run();
+            emitter.complete();
+        });
+        emitter.onError(error -> cancelTask.run());
         return emitter;
+    }
+
+    @PreDestroy
+    public void shutdownScheduler() {
+        scheduler.shutdownNow();
     }
 }

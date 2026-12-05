@@ -9,32 +9,25 @@ import { MarketService } from '../market.service';
   imports: [CommonModule],
   template: `
     <div class="page">
-      <div class="head"><h1>📊 Market Analytics</h1><button type="button" (click)="load()">Refresh</button></div>
+      <div class="head"><h1>Observed Market Relationships</h1><button type="button" (click)="load()">Refresh</button></div>
+      <p class="context">BTC/ETH correlation uses recent browser-session returns sampled every 3 seconds. It is descriptive, not predictive or causal.</p>
       <p *ngIf="error" class="error" role="alert">{{ error }}</p>
       <div class="grid">
         <div class="card">
           <h3>BTC ↔ ETH Correlation</h3>
-          <div class="big">{{ corr?.correlation ?? '...' }}</div>
-          <div class="sub">{{ corr?.interpretation }} · {{ corr?.samples }} samples</div>
-          <div class="sub">{{ corr?.status }}</div>
-        </div>
-        <div class="card">
-          <h3>BTC Price Forecast</h3>
-          <div class="big">{{ forecast?.forecast ?? '...' }}</div>
-          <div class="sub">Current: {{ forecast?.current }} · slope: {{ forecast?.slope }}</div>
-          <div class="sub">Horizon: {{ forecast?.horizonSteps }} steps</div>
-          <div class="note">{{ forecast?.status }}</div>
+          <div class="big">{{ corr?.correlation ?? 'Collecting data' }}</div>
+          <div class="sub">{{ corr?.interpretation || corr?.status }} · {{ corr?.samples ?? 0 }} paired returns</div>
         </div>
       </div>
     </div>
   `,
-  styles: [`.page{padding:24px;color:#eaecef}.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}h1{margin:0}.head button{border:1px solid #64572b;border-radius:8px;background:#282719;color:#fcd535;padding:8px 13px;cursor:pointer}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}.card{background:#151a21;border:1px solid #2b3139;border-radius:12px;padding:20px}.card h3{margin:0 0 12px;color:#848e9c;font-size:13px;text-transform:uppercase}.big{font-size:36px;font-weight:800;margin:8px 0}.sub{font-size:13px;color:#848e9c;margin-top:4px}.note{font-size:11px;color:#848e9c;font-style:italic;margin-top:8px}.error{color:#f19aa4;padding:12px 0}`]
+  styles: [`.page{padding:24px;color:#eaecef}.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}h1{margin:0}.head button{border:1px solid #64572b;border-radius:8px;background:#282719;color:#fcd535;padding:8px 13px;cursor:pointer}.context{max-width:760px;color:#a7afa6;font-size:13px;line-height:1.55}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}.card{background:#151a21;border:1px solid #2b3139;border-radius:8px;padding:20px}.card h3{margin:0 0 12px;color:#b1b8ae;font-size:13px;text-transform:uppercase}.big{font-size:30px;font-weight:700;margin:8px 0}.sub{font-size:13px;color:#a7afa6;margin-top:4px}.error{color:#f19aa4;padding:12px 0}`]
 })
 export class AnalyticsComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
   private marketService = inject(MarketService);
   corr: any = null;
-  forecast: any = null;
+  loading = true;
   error = '';
   private btcHistory: number[] = [];
   private ethHistory: number[] = [];
@@ -53,7 +46,7 @@ export class AnalyticsComponent implements OnInit {
         }
         this.error = '';
       },
-      error: () => this.error = 'Live prices are unavailable. Analytics need market price data.'
+      error: () => { this.error = 'Live prices are unavailable. Analytics need market price data.'; this.loading = false; }
     });
   }
 
@@ -61,13 +54,7 @@ export class AnalyticsComponent implements OnInit {
     const sampleCount = Math.min(this.btcHistory.length, this.ethHistory.length);
     if (sampleCount < 5) {
       this.corr = { correlation: '—', interpretation: 'Collecting live prices', samples: sampleCount, status: 'At least 5 samples required' };
-      this.forecast = {
-        forecast: this.btcHistory.at(-1) ?? '—',
-        current: this.btcHistory.at(-1) ?? '—',
-        slope: '—',
-        horizonSteps: 5,
-        status: 'Collecting BTC price samples for a short-term trend estimate.'
-      };
+      this.loading = false;
       return;
     }
 
@@ -75,22 +62,12 @@ export class AnalyticsComponent implements OnInit {
     const ethReturns = this.returns(this.ethHistory);
     const correlation = this.pearson(btcReturns, ethReturns);
     this.corr = {
-      correlation: correlation.toFixed(3),
+      correlation: Number.isFinite(correlation) ? correlation.toFixed(3) : null,
       interpretation: Math.abs(correlation) > 0.7 ? 'strong relationship' : Math.abs(correlation) > 0.3 ? 'moderate relationship' : 'weak relationship',
       samples: btcReturns.length,
       status: 'Calculated from recent live price changes'
     };
-
-    const prices = this.btcHistory;
-    const slope = this.linearSlope(prices);
-    const current = prices[prices.length - 1];
-    this.forecast = {
-      current: current.toFixed(2),
-      forecast: Math.max(0, current + slope * 5).toFixed(2),
-      slope: slope.toFixed(4),
-      horizonSteps: 5,
-      status: 'Illustrative linear trend only; not a predictive investment model.'
-    };
+    this.loading = false;
   }
 
   private returns(prices: number[]): number[] {
@@ -114,16 +91,4 @@ export class AnalyticsComponent implements OnInit {
     return sumX === 0 || sumY === 0 ? 0 : numerator / Math.sqrt(sumX * sumY);
   }
 
-  private linearSlope(prices: number[]): number {
-    const count = prices.length;
-    const meanX = (count - 1) / 2;
-    const meanY = prices.reduce((sum, price) => sum + price, 0) / count;
-    let numerator = 0;
-    let denominator = 0;
-    prices.forEach((price, index) => {
-      numerator += (index - meanX) * (price - meanY);
-      denominator += (index - meanX) ** 2;
-    });
-    return denominator === 0 ? 0 : numerator / denominator;
-  }
 }

@@ -26,10 +26,11 @@ import { map } from 'rxjs/operators';
             <div class="meta" *ngIf="r.date">{{ r.date }}</div>
             <div class="meta" *ngIf="r.price">
               <span class="price" [class.up]="r.up">{{ r.price }}</span>
-              <span class="change" [class.up]="r.up" [class.down]="!r.up">{{ r.change }}%</span>
+              <span class="change" [class.up]="r.up === true" [class.down]="r.up === false">{{ r.change == null ? 'Unavailable' : r.change + '%' }}</span>
             </div>
-            <div class="meta" *ngIf="r.yesVotes !== undefined">
-              Yes: {{ r.yesVotes }} · No: {{ r.noVotes }}
+            <div class="meta" *ngIf="r.yesPercent !== undefined">
+              Yes: {{ r.yesPercent }}% · No: {{ r.noPercent }}% · 24h volume: {{ r.volume }}
+              <a *ngIf="r.sourceUrl" [href]="r.sourceUrl" target="_blank" rel="noopener noreferrer" (click)="$event.stopPropagation()">View provider market ↗</a>
             </div>
           </div>
           <div class="type-icon">{{ typeEmoji(r.type) }}</div>

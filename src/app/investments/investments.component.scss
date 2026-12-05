@@ -93,15 +93,12 @@
 .asset-facts > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .asset-facts dt { color: #737c87; font-size: .7rem; }
 .asset-facts dd { margin: 0; color: #c4c9d0; font-size: .71rem; text-align: right; }
-.risk-pill { padding: 4px 7px; border: 1px solid var(--risk-border); border-radius: 20px; background: var(--risk-bg); color: var(--risk-color); font-size: .64rem; white-space: nowrap; }
 .theme-gold { --accent: #f1ce5a; --accent-bg: rgba(241, 206, 90, .1); --accent-border: rgba(241, 206, 90, .2); }
 .theme-blue { --accent: #83aaff; --accent-bg: rgba(90, 133, 220, .12); --accent-border: rgba(90, 133, 220, .22); }
 .theme-orange { --accent: #f0a66f; --accent-bg: rgba(220, 130, 73, .12); --accent-border: rgba(220, 130, 73, .23); }
 .theme-purple { --accent: #bd9cf2; --accent-bg: rgba(157, 111, 219, .12); --accent-border: rgba(157, 111, 219, .23); }
 .theme-green { --accent: #8ed3a0; --accent-bg: rgba(105, 179, 124, .11); --accent-border: rgba(105, 179, 124, .22); }
-.risk-moderate { --risk-color: #93c9a1; --risk-bg: rgba(66, 137, 83, .12); --risk-border: rgba(83, 163, 102, .23); }
-.risk-moderate-high, .risk-high { --risk-color: #e5bc70; --risk-bg: rgba(185, 133, 52, .12); --risk-border: rgba(205, 157, 76, .23); }
-.risk-very-high { --risk-color: #f28a8e; --risk-bg: rgba(196, 74, 81, .12); --risk-border: rgba(211, 92, 99, .24); }
+.data-status { margin: -7px 0 18px; padding: 11px 13px; border-left: 2px solid #d5bd71; background: rgba(213, 189, 113, .07); color: #c9c4ad; font-size: .75rem; line-height: 1.5; }
 
 .disclaimer { display: flex; align-items: flex-start; gap: 12px; margin-top: 22px; padding: 15px 17px; border: 1px solid #30343a; border-radius: 11px; background: rgba(21, 26, 33, .72); }
 .disclaimer-icon { display: grid; flex: 0 0 19px; width: 19px; height: 19px; place-items: center; border: 1px solid #65707d; border-radius: 50%; color: #aab2bd; font-size: .7rem; font-weight: 700; }
@@ -123,4 +120,61 @@
   .intro-row { align-items: flex-start; flex-direction: column; gap: 13px; margin-top: 34px; }
   .asset-grid { grid-template-columns: 1fr; }
   .asset-summary { min-height: 0; }
+}
+
+.investments-page {
+  width: min(1240px, 100%);
+  padding-top: clamp(24px, 4vw, 44px);
+}
+
+.investments-hero {
+  min-height: 330px;
+  border-color: rgba(220, 193, 108, .22);
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 82% 30%, rgba(230, 197, 98, .12), transparent 35%),
+    linear-gradient(115deg, #171e27 0%, #171a20 52%, #201f19 100%);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .19);
+}
+
+.investments-hero h1 { font-size: clamp(2.4rem, 5.2vw, 4rem); }
+.hero-description { color: #adb6c3; }
+.hero-note { color: #bec6d1; }
+.hero-art { opacity: .88; }
+.intro-row { margin-top: clamp(34px, 5vw, 52px); }
+.intro-row h2 { color: #edf1f7; font-size: clamp(1.35rem, 2.3vw, 1.65rem); }
+.section-description { color: #98a4b4; line-height: 1.55; }
+.long-term-badge { border-color: #3a424c; background: rgba(23, 30, 39, .7); color: #c1c9d4; }
+.category-filters { padding-bottom: 7px; }
+.category-filters button { min-height: 39px; border-radius: 10px; background: #141a22; }
+.category-filters button.selected { border-color: rgba(220, 193, 108, .55); background: rgba(220, 193, 108, .1); color: #f0d477; }
+.asset-grid { gap: 17px; margin-top: 18px; }
+.asset-card {
+  padding: 23px;
+  border-color: rgba(142, 160, 184, .16);
+  border-radius: 16px;
+  background: linear-gradient(150deg, #19212b, #141a22);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .12);
+}
+.asset-card:hover { border-color: rgba(199, 183, 128, .4); }
+.asset-card h3 { color: #edf1f7; font-size: 1.12rem; }
+.asset-summary { color: #a1adbc; line-height: 1.7; }
+.example-list span { border-color: rgba(142, 160, 184, .18); background: rgba(255,255,255,.025); color: #bac4d1; }
+.card-divider { background: rgba(142, 160, 184, .14); }
+.asset-facts dt { color: #8996a7; }
+.asset-facts dd { color: #c9d1dc; }
+.disclaimer { border-color: rgba(142, 160, 184, .17); background: rgba(20, 26, 34, .82); }
+.disclaimer p { color: #9ba7b6; }
+.disclaimer strong { color: #d6dde7; }
+
+.investments-page a:focus-visible,
+.investments-page button:focus-visible {
+  outline: 2px solid #e8c96a;
+  outline-offset: 3px;
+}
+
+@media (max-width: 620px) {
+  .investments-page { padding-top: 18px; }
+  .investments-hero { min-height: 330px; padding: 30px 24px; border-radius: 18px; }
+  .asset-card { padding: 20px; }
 }

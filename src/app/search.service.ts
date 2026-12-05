@@ -11,11 +11,13 @@ export interface SearchResult {
   id?: string;
   thumbnail?: string;
   date?: string;
-  yesVotes?: number;
-  noVotes?: number;
+  yesPercent?: number;
+  noPercent?: number;
+  volume?: string;
+  sourceUrl?: string;
   price?: string;
   change?: string;
-  up?: boolean;
+  up?: boolean | null;
 }
 
 @Injectable({ providedIn: 'root' })

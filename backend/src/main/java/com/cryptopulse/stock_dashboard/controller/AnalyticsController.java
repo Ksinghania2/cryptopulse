@@ -14,8 +14,4 @@ public class AnalyticsController {
     @GetMapping("/correlation")
     public Map<String, Object> correlation() { return analyticsService.getCorrelation(); }
 
-    @GetMapping("/forecast")
-    public Map<String, Object> forecast(@RequestParam(defaultValue = "5") int steps) {
-        return analyticsService.forecastBtc(steps);
-    }
 }

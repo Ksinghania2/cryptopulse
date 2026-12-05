@@ -1,15 +1,26 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, timer } from 'rxjs';
-import { switchMap } from 'rxjs/operators';
+import { exhaustMap } from 'rxjs/operators';
 import { environment } from '../environments/environment';
 
 export interface WhaleTransaction {
+  blockchain: string;
   coinSymbol: string;
   type: string;
   amount: string;
   usdValue: string;
   walletAddress: string;
+  transactionHash: string;
+  timestamp: number;
+}
+
+export interface WhaleFeed {
+  configured: boolean;
+  connected: boolean;
+  lastUpdated: number;
+  message: string;
+  transactions: WhaleTransaction[];
 }
 
 @Injectable({
@@ -21,10 +32,9 @@ export class WhaleService {
 
   constructor(private http: HttpClient) { }
 
-  getWhales(): Observable<WhaleTransaction[]> {
-    // Poll the Java Backend every 5 seconds
-    return timer(0, 5000).pipe(
-      switchMap(() => this.http.get<WhaleTransaction[]>(this.apiUrl))
+  getWhales(): Observable<WhaleFeed> {
+    return timer(0, 10000).pipe(
+      exhaustMap(() => this.http.get<WhaleFeed>(this.apiUrl))
     );
   }
 }

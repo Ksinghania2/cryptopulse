@@ -1,5 +1,11 @@
+declare global {
+  interface Window {
+    CRYPTOPULSE_API_URL?: string;
+  }
+}
+
 export const environment = {
   production: true,
-  javaUrl: 'http://localhost:8081/api',
+  javaUrl: window.CRYPTOPULSE_API_URL || 'http://localhost:8081/api',
   binanceUrl: 'https://api.binance.com/api/v3/ticker/24hr',
 };
