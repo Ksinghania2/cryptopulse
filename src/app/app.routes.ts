@@ -4,6 +4,7 @@ export const routes: Routes = [
   { path: '', title: 'CryptoPulse — Live Crypto Market Dashboard', loadComponent: () => import('./home/home.component').then(m => m.HomeComponent) },
   { path: 'search', title: 'Search — CryptoPulse', loadComponent: () => import('./search-results/search-results.component').then(m => m.SearchResultsComponent) },
   { path: 'videos', title: 'Crypto Videos — CryptoPulse', loadComponent: () => import('./videos/videos.component').then(m => m.VideosComponent) },
+  { path: 'shorts', title: 'Shorts — CryptoPulse', loadComponent: () => import('./feed/feed.component').then(m => m.FeedComponent) },
   { path: 'charts', title: 'Crypto Charts — CryptoPulse', loadComponent: () => import('./charts/charts.component').then(m => m.ChartsComponent) },
   { path: 'news', title: 'Crypto News — CryptoPulse', loadComponent: () => import('./news/news.component').then(m => m.NewsComponent) },
   { path: 'markets', title: 'Markets — CryptoPulse', loadComponent: () => import('./market-table/market-table.component').then(m => m.MarketTableComponent) },

@@ -1,0 +1,46 @@
+<div class="shorts-page">
+  <header class="shorts-top">
+    <div>
+      <h1>Shorts</h1>
+      <p class="intro">News + videos · endless · scroll for more</p>
+    </div>
+    <button class="btn btn-ghost" type="button" (click)="reload()">Refresh</button>
+  </header>
+
+  <app-state-message *ngIf="loading" type="loading"><span class="skeleton" style="display:inline-block;width:120px;height:20px;"></span> Loading your feed…</app-state-message>
+  <app-state-message *ngIf="error && !loading && !items.length" type="error" role="alert">{{ error }} <button class="btn btn-ghost" type="button" (click)="reload()">Retry</button></app-state-message>
+
+  <div class="feed" #feed *ngIf="!loading">
+    <article class="short" #shortCard *ngFor="let item of items; let i = index; trackBy: trackIndex" [attr.data-key]="item.key + '#' + i">
+      <ng-container *ngIf="item.kind === 'video'; else newsCard">
+        <iframe
+          *ngIf="(item.key + '#' + i) === activeKey; else videoThumb"
+          class="short-frame"
+          [src]="embed(item.videoId || '')"
+          allow="autoplay; encrypted-media"
+          allowfullscreen></iframe>
+        <ng-template #videoThumb>
+          <img class="short-bg" [src]="item.thumbnail" [alt]="item.title" loading="lazy" (error)="onErr($event)">
+        </ng-template>
+        <div class="short-content">
+          <span class="meta">{{ item.meta }}</span>
+          <span class="title">{{ item.title }}</span>
+        </div>
+      </ng-container>
+
+      <ng-template #newsCard>
+        <a class="news-fill" [href]="item.link" target="_blank" rel="noopener noreferrer">
+          <div class="news-content">
+            <span class="meta">{{ item.meta }}</span>
+            <h2>{{ item.title }}</h2>
+            <span class="read">Read more →</span>
+          </div>
+        </a>
+      </ng-template>
+    </article>
+
+    <div #sentinel class="sentinel" aria-hidden="true"></div>
+    <p class="loading-more" *ngIf="loadingMore">Loading more…</p>
+    <p class="end-note" *ngIf="!loadingMore && items.length">You’re all caught up — more loads as you scroll.</p>
+  </div>
+</div>
