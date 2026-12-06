@@ -6,14 +6,8 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        'neon-green': '#00ff41',
-        'cyber-black': '#050505',
-        'fud-red': '#ff003c',
-        'ai-cyan': '#00f3ff'
+        accent: 'var(--accent)',
       },
-      fontFamily: {
-        mono: ['Courier New', 'monospace'],
-      }
     },
   },
   plugins: [],

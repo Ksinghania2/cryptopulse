@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { timer } from 'rxjs';
 import { MarketService, CryptoNews } from '../market.service';
+import { StateMessageComponent, BadgeComponent } from '../shared';
 
 @Component({
   selector: 'app-news',

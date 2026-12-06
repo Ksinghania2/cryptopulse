@@ -2,10 +2,10 @@
   <section class="welcome-banner">
     <div class="welcome-copy-block">
       <p class="kicker">CRYPTOPULSE / MARKET OVERVIEW</p>
-      <h1>Crypto markets,<br><span>with context.</span></h1>
+      <h1>Crypto markets<strong>, with context.</strong></h1>
       <p class="welcome-copy">Live prices, market headlines, and a sourced sentiment index in one view.</p>
       <div class="welcome-actions">
-        <a class="primary-action" routerLink="/charts">Open charts <span aria-hidden="true">↗</span></a>
+        <a class="primary-action" routerLink="/charts">Open charts</a>
         <a class="secondary-action" routerLink="/news">Read market news</a>
       </div>
     </div>
@@ -14,14 +14,8 @@
         <div><p class="kicker">BTC / USDT</p><h2>{{ btcPrice ? '$' + btcPrice : 'Waiting for price' }}</h2></div>
         <span class="live-state" [class.offline]="!pricesUpdatedAt && !!pricesError"><i></i>{{ pricesUpdatedAt ? 'LIVE' : pricesError ? 'OFFLINE' : 'CONNECTING' }}</span>
       </div>
-      <svg viewBox="0 0 640 170" preserveAspectRatio="none" role="img" aria-label="Bitcoin price observations during this session">
-        <line x1="0" y1="45" x2="640" y2="45"></line>
-        <line x1="0" y1="95" x2="640" y2="95"></line>
-        <line x1="0" y1="145" x2="640" y2="145"></line>
-        <polyline *ngIf="btcChartPoints" [attr.points]="btcChartPoints"></polyline>
-      </svg>
       <div class="chart-foot"><span>Binance spot</span><span>REST refresh · 3 sec</span></div>
-      <p class="chart-note" *ngIf="btcHistory.length < 2">Session chart builds as price updates arrive.</p>
+      <app-price-change [price]="btcPriceNumber" [change]="btcChange"></app-price-change>
     </article>
   </section>
 

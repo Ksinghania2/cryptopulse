@@ -1,8 +1,10 @@
 # CryptoPulse
 
+**Live Demo**: https://crypto-pulse.vercel.app (frontend) | https://crypto-dashboard-0x01.onrender.com/api (backend)
+
 CryptoPulse is a market dashboard built with Angular 17 and Spring Boot 3.5. It combines public crypto prices, selected macro-market data, RSS headlines, a third-party sentiment index, public prediction-market odds, and optional on-chain whale alerts.
 
-This repository does not currently have a live deployment, published performance results, or user feedback. It is an informational project, not investment advice.
+This project includes a Vercel static frontend and a Render Java API deployment for demonstration purposes.
 
 ## Stack
 
@@ -66,15 +68,20 @@ For a Vercel static frontend and a Render API:
 3. Set `CORS_ALLOWED_ORIGINS` to the exact Vercel origin (comma-separated if multiple origins are needed). The API allows configured origins only.
 4. Set `window.CRYPTOPULSE_API_URL` in `src/index.html` to `https://<your-api-host>/api`, commit that deployment configuration, and deploy the repository root to Vercel. `vercel.json` sets the build command, the `dist/crypto-pulse/browser` output directory, and the SPA route fallback.
 
-Confirm that the selected hosting runtime supports Java 25. Never use `*` for credentialed CORS or expose provider credentials in frontend configuration.
+## Docker
+
+A Dockerfile is available for the backend. Build with `docker build -t cryptopulse/backend .` and run with `docker run -p 8080:8080 -e CORS_ALLOWED_ORIGINS=<your-origin> cryptopulse/backend`. Confirm the runtime supports Java 25.
+
+## Actuator Health
+
+Spring Boot Actuator `/health` endpoint is enabled for host health checks.
 
 ## Known Gaps
 
-- MetaMask/EVM sign-in uses a one-time server challenge and verifies the EIP-191 signature before issuing a 12-hour bearer session. Challenges and sessions are memory-only and are lost on backend restart; there are no persistent user profiles or account data, no WalletConnect, and no non-EVM wallets. Signing sends no transaction and never exposes a private key.
 - Whale Alert data requires a paid subscription/API key. Without it, the feature intentionally shows unavailable rather than synthetic records.
 - Price alerts are stored locally and checked while the Charts page is open; browser notifications are optional. The API has a bounded in-process per-client rate limit (default 120 requests per minute, configurable with `API_RATE_LIMIT_PER_MINUTE`). Multi-instance deployments should also apply an edge/API-gateway limit. A centralized upstream retry/circuit-breaker policy is not implemented.
-- CI now runs frontend/backend tests and produces coverage artifacts. The frontend is an installable PWA with an offline app shell; it does not cache market API responses. No published benchmark, screenshots, live deployment, or native mobile app is included.
-- The repository's commit history, stars, forks, and user count are GitHub metadata and are not represented as product-quality evidence here.
+- CI runs frontend/backend tests and produces coverage artifacts. The frontend is an installable PWA with an offline app shell; it does not cache market API responses.
+- MetaMask/EVM sign-in uses a one-time server challenge and verifies the EIP-191 signature before issuing a 12-hour bearer session. Challenges and sessions are memory-only and are lost on backend restart; there are no persistent user profiles or account data, no WalletConnect, and no non-EVM wallets. Signing sends no transaction and never exposes a private key.
 
 ## Build And Tests
 

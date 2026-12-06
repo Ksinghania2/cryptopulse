@@ -6,11 +6,12 @@ import { timer } from 'rxjs';
 import { WhaleFeed, WhaleService, WhaleTransaction } from '../whale.service';
 import { MarketService, CryptoNews, LivePrice } from '../market.service';
 import { Web3Service } from '../web3.service';
+import { PriceChangeComponent } from '../shared';
 
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, PriceChangeComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss'
 })
@@ -21,13 +22,15 @@ export class HomeComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
 
   whales: WhaleTransaction[] = [];
-  cryptoMarket: any[] = [];
+  cryptoMarket: LivePrice[] = [];
   stockMarket: any[] = [];
   sentiment = { score: 0, label: 'Loading...', trend: 'same', available: false, source: 'Alternative.me', updatedAt: null as number | null };
   newsArticles: CryptoNews[] = [];
   predictionMarkets: any[] = [];
   portfolio: any[] = [];
   btcHistory: number[] = [];
+  btcPriceNumber = 0;
+  btcChange: number | null = null;
   pricesUpdatedAt: Date | null = null;
 
   isLoadingNews = true;
@@ -40,26 +43,15 @@ export class HomeComponent implements OnInit {
   stocksError = '';
   sentimentError = '';
   whalesError = '';
-  whalesMessage = 'Checking whale data provider…';
   newsError = '';
   predictionsError = '';
-
-  user = { isConnected: false, address: '', balance: '0' };
-  get btcChartPoints(): string {
-    if (this.btcHistory.length < 2) return '';
-    const min = Math.min(...this.btcHistory);
-    const max = Math.max(...this.btcHistory);
-    const spread = max - min || 1;
-    return this.btcHistory.map((price, index) => {
-      const x = (index / (this.btcHistory.length - 1)) * 640;
-      const y = 150 - ((price - min) / spread) * 125;
-      return `${x},${y}`;
-    }).join(' ');
-  }
+  whalesMessage = 'Checking whale data provider…';
+  user = { isConnected: false, isVerified: false, address: '', balance: '0', error: '' };
 
   get btcPrice(): string {
-    const bitcoin = this.cryptoMarket.find(asset => asset.symbol === 'BTC');
-    return bitcoin && Number.isFinite(Number(bitcoin.price)) ? Number(bitcoin.price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
+    return this.btcPriceNumber
+      ? this.btcPriceNumber.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+      : '';
   }
 
   ngOnInit() {
@@ -72,6 +64,11 @@ export class HomeComponent implements OnInit {
         this.pricesUpdatedAt = new Date();
         const bitcoin = data.find((asset: LivePrice) => asset.symbol === 'BTC');
         const price = bitcoin ? Number(bitcoin.price) : NaN;
+        if (Number.isFinite(price)) {
+          this.btcPriceNumber = price;
+          const btc = data.find(a => a.symbol === 'BTC');
+          this.btcChange = btc ? btc.change : null;
+        }
         if (Number.isFinite(price)) this.btcHistory = [...this.btcHistory, price].slice(-40);
       },
       error: () => {
