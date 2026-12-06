@@ -6,6 +6,7 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { forkJoin, of, timer, throwError } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
+import { StateMessageComponent } from '../shared';
 
 interface Video { id: string; title: string; channel: string; thumbnail: string; }
 interface VideoFeedItem {
@@ -27,7 +28,7 @@ const CHANNELS = [
 @Component({
   selector: 'app-videos',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, StateMessageComponent],
   templateUrl: './videos.component.html',
   styleUrl: './videos.component.scss'
 })

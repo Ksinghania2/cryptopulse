@@ -35,4 +35,11 @@ public class StockController {
         logger.info("Fetching Fear & Greed Index...");
         return stockService.getSentiment();
     }
+
+    // Endpoint 3: India long-term investment live prices (Yahoo)
+    @GetMapping("/india-investments")
+    public List<Map<String, Object>> getIndiaInvestments() {
+        logger.info("Fetching India long-term investment live prices...");
+        return stockService.getIndiaInvestments();
+    }
 }

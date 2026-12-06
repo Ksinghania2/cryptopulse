@@ -33,7 +33,28 @@
     <div class="long-term-badge"><span></span> LONG-TERM VIEW</div>
   </section>
 
-  <p class="data-status">Educational overview only. This page has no live prices, valuations, performance data, or buy and sell signals.</p>
+  <p class="data-status">Educational overview only. The live prices below are indicative market data (India), not buy or sell signals.</p>
+
+  <section class="live-section" aria-labelledby="live-heading">
+    <div class="live-head">
+      <div>
+        <div class="section-kicker">Live · India</div>
+        <h2 id="live-heading">Long-term investment prices</h2>
+      </div>
+      <span class="live-updated" *ngIf="liveUpdatedAt">Updated {{ liveUpdatedAt | date:'medium' }}</span>
+    </div>
+
+    <div class="live-grid" *ngIf="!liveLoading && !liveError">
+      <article class="live-card" *ngFor="let row of livePrices">
+        <div class="live-name">{{ row.name }}</div>
+        <div class="live-price">{{ formatPrice(row) }}<span class="live-unit" *ngIf="row.unit"> / {{ row.unit }}</span></div>
+        <div class="live-change" [class.positive]="row.up" [class.negative]="!row.up">{{ row.change }}</div>
+        <div class="live-note">{{ row.note }}</div>
+      </article>
+    </div>
+    <p class="live-empty" *ngIf="liveLoading">Loading live prices…</p>
+    <p class="live-empty error" *ngIf="liveError">{{ liveError }} <button class="btn btn-ghost" type="button" (click)="loadLivePrices()">Retry</button></p>
+  </section>
 
   <nav class="category-filters" aria-label="Filter investment categories">
     <button

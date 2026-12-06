@@ -1,5 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, OnInit, inject, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { HttpClient } from '@angular/common/http';
+import { environment } from '../../environments/environment';
 
 type AssetCategory = 'Precious metals' | 'Real estate' | 'Commodities' | 'Private markets' | 'Collectibles';
 
@@ -14,6 +17,18 @@ interface InvestmentClass {
   color: string;
 }
 
+interface LiveInvestment {
+  name: string;
+  symbol: string;
+  price: string;
+  change: string;
+  up: boolean;
+  currency: string;
+  unit: string;
+  note: string;
+  available: boolean;
+}
+
 @Component({
   selector: 'app-investments',
   standalone: true,
@@ -21,7 +36,10 @@ interface InvestmentClass {
   templateUrl: './investments.component.html',
   styleUrl: './investments.component.scss'
 })
-export class InvestmentsComponent {
+export class InvestmentsComponent implements OnInit {
+  private http = inject(HttpClient);
+  private destroyRef = inject(DestroyRef);
+
   readonly categories: Array<'All assets' | AssetCategory> = [
     'All assets',
     'Precious metals',
@@ -32,6 +50,11 @@ export class InvestmentsComponent {
   ];
 
   selectedCategory: 'All assets' | AssetCategory = 'All assets';
+
+  livePrices: LiveInvestment[] = [];
+  liveLoading = true;
+  liveError = '';
+  liveUpdatedAt: Date | null = null;
 
   readonly investments: InvestmentClass[] = [
     {
@@ -85,6 +108,38 @@ export class InvestmentsComponent {
       color: 'green'
     }
   ];
+
+  ngOnInit() {
+    this.loadLivePrices();
+  }
+
+  loadLivePrices() {
+    this.liveLoading = true;
+    this.liveError = '';
+    this.http.get<LiveInvestment[]>(`${environment.javaUrl}/stocks/india-investments`).pipe(
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
+      next: rows => {
+        this.livePrices = rows || [];
+        this.liveUpdatedAt = new Date();
+        this.liveLoading = false;
+      },
+      error: () => {
+        this.liveError = 'Live prices are unavailable right now.';
+        this.liveLoading = false;
+      }
+    });
+  }
+
+  formatPrice(row: LiveInvestment): string {
+    if (!row.available) return '—';
+    const value = Number(row.price);
+    if (!Number.isFinite(value)) return row.price;
+    if (row.currency === 'INR') {
+      return '₹' + value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    return '$' + value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
 
   get filteredInvestments(): InvestmentClass[] {
     return this.selectedCategory === 'All assets'

@@ -1,28 +1,27 @@
-<div class="page">
-  <div class="head">
+<div class="shorts-page">
+  <header class="shorts-top">
     <div>
-      <h1>Crypto Videos</h1>
-      <p class="intro">Crypto video feeds from reputable channels.</p>
+      <h1>Shorts</h1>
+      <p class="intro">Crypto video shorts · swipe up for more</p>
     </div>
     <button class="btn btn-ghost" type="button" (click)="load()">Refresh</button>
-  </div>
-  <div class="grid">
-    <button class="card" type="button" *ngFor="let v of videos" (click)="play(v)">
-      <div class="thumb">
-        <img [src]="v.thumbnail" [alt]="v.title" loading="lazy" (error)="onErr($event)">
-        <span class="play">▶</span>
-      </div>
-      <div class="info">
-        <div class="title">{{ v.title }}</div>
-        <div class="meta">{{ v.channel }}</div>
-      </div>
+  </header>
+
+  <app-state-message *ngIf="loading" type="loading"><span class="skeleton" style="display:inline-block;width:120px;height:20px;"></span> Loading shorts…</app-state-message>
+  <app-state-message *ngIf="error && !loading" type="error" role="alert">{{ error }} <button class="btn btn-ghost" type="button" (click)="load()">Retry</button></app-state-message>
+
+  <div class="feed" *ngIf="!loading && !error">
+    <button class="short" type="button" *ngFor="let v of videos" (click)="play(v)">
+      <img class="short-bg" [src]="v.thumbnail" [alt]="v.title" loading="lazy" (error)="onErr($event)">
+      <span class="play">▶</span>
+      <span class="short-content">
+        <span class="meta">{{ v.channel }}</span>
+        <span class="title">{{ v.title }}</span>
+      </span>
     </button>
-    <ng-container *ngIf="loading">
-      <div class="skel" *ngFor="let i of [1,2,3,4,5,6]"></div>
-    </ng-container>
+    <div *ngIf="!videos.length" class="empty">No shorts are currently available.</div>
   </div>
-  <div *ngIf="error && !loading" class="empty error" role="alert">{{ error }} <button class="btn btn-ghost" type="button" (click)="load()">Retry</button></div>
-  <div *ngIf="!videos.length && !loading && !error" class="empty">No videos are currently available.</div>
+
   <div class="modal" *ngIf="current" (click)="current = null">
     <div class="box" (click)="$event.stopPropagation()">
       <button class="close" (click)="current = null">✕</button>
