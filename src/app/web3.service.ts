@@ -1,14 +1,20 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, firstValueFrom } from 'rxjs';
-import { ethers } from 'ethers';
 import { environment } from '../environments/environment';
 
-// Declare the global window object for MetaMask
 declare global {
   interface Window {
     ethereum: any;
   }
+}
+
+interface Ethers {
+  BrowserProvider: new (provider: unknown) => {
+    getSigner: () => { signMessage: (message: string) => Promise<string> };
+    getBalance: (address: string) => Promise<bigint>;
+  };
+  formatEther: (wei: bigint) => string;
 }
 
 @Injectable({
@@ -52,13 +58,12 @@ export class Web3Service {
       try {
         const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
         const address = accounts[0] as string;
+        const ethers = await this.loadEthers();
         const provider = new ethers.BrowserProvider(window.ethereum);
         const signer = await provider.getSigner();
-        const challenge = await firstValueFrom(this.http.post<{ message: string }>(
-          `${this.javaUrl}/auth/challenge`, { address }));
+        const challenge = await firstValueFrom(this.http.post<{ message: string }>(`${this.javaUrl}/auth/challenge`, { address }));
         const signature = await signer.signMessage(challenge.message);
-        const session = await firstValueFrom(this.http.post<{ token: string; address: string }>(
-          `${this.javaUrl}/auth/verify`, { address, signature }));
+        const session = await firstValueFrom(this.http.post<{ token: string; address: string }>(`${this.javaUrl}/auth/verify`, { address, signature }));
         if (session.address.toLowerCase() !== address.toLowerCase()) {
           throw new Error('Verified address did not match the connected wallet.');
         }
@@ -75,6 +80,7 @@ export class Web3Service {
 
   private async refreshAccount(address: string, isVerified = false) {
     try {
+      const ethers = await this.loadEthers();
       const provider = new ethers.BrowserProvider(window.ethereum);
       const balanceRaw = await provider.getBalance(address);
       const balance = ethers.formatEther(balanceRaw);
@@ -101,9 +107,13 @@ export class Web3Service {
           headers: { Authorization: `Bearer ${token}` }
         }));
       } catch {
-        // Expiring server-side sessions are cleared automatically if revocation fails.
       }
     }
     this.userAccount.next({ ...this.userAccount.value, isVerified: false, error: '' });
+  }
+
+  private async loadEthers(): Promise<Ethers> {
+    const module = await import('ethers');
+    return module.ethers as Ethers;
   }
 }

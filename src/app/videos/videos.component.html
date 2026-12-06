@@ -1,0 +1,35 @@
+<div class="page">
+  <div class="head">
+    <div>
+      <h1>Crypto Videos</h1>
+      <p class="intro">Crypto video feeds from reputable channels.</p>
+    </div>
+    <button class="btn btn-ghost" type="button" (click)="load()">Refresh</button>
+  </div>
+  <div class="grid">
+    <button class="card" type="button" *ngFor="let v of videos" (click)="play(v)">
+      <div class="thumb">
+        <img [src]="v.thumbnail" [alt]="v.title" loading="lazy" (error)="onErr($event)">
+        <span class="play">▶</span>
+      </div>
+      <div class="info">
+        <div class="title">{{ v.title }}</div>
+        <div class="meta">{{ v.channel }}</div>
+      </div>
+    </button>
+    <ng-container *ngIf="loading">
+      <div class="skel" *ngFor="let i of [1,2,3,4,5,6]"></div>
+    </ng-container>
+  </div>
+  <div *ngIf="error && !loading" class="empty error" role="alert">{{ error }} <button class="btn btn-ghost" type="button" (click)="load()">Retry</button></div>
+  <div *ngIf="!videos.length && !loading && !error" class="empty">No videos are currently available.</div>
+  <div class="modal" *ngIf="current" (click)="current = null">
+    <div class="box" (click)="$event.stopPropagation()">
+      <button class="close" (click)="current = null">✕</button>
+      <iframe *ngIf="embed(current.id) as safeUrl" [src]="safeUrl" allowfullscreen allow="autoplay;encrypted-media"></iframe>
+      <p *ngIf="!embed(current.id)" class="error">This video has an invalid video ID.</p>
+      <div class="mt">{{ current.title }}</div>
+      <div class="mc">{{ current.channel }}</div>
+    </div>
+  </div>
+</div>

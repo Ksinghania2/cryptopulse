@@ -1,0 +1,23 @@
+<div class="page">
+  <div class="head">
+    <div>
+      <h1>Whale Movements</h1>
+      <span class="badge badge-blue">WHALE ALERT</span>
+    </div>
+    <p class="intro">On-chain alerts from Whale Alert. No demo transactions are shown.</p>
+  </div>
+  <app-state-message *ngIf="loading" type="loading"><span class="skeleton" style="display:inline-block;width:120px;height:20px;"></span> Connecting to provider…</app-state-message>
+  <div *ngIf="feedMessage" class="empty">{{ feedMessage }}</div>
+  <div *ngIf="error" class="empty error" role="alert">{{ error }}</div>
+  <div class="list">
+    <div *ngFor="let w of whales" class="card">
+      <div class="row"><span class="coin">{{ w.coinSymbol }} · {{ w.blockchain }}</span><span class="type">{{ w.type }}</span></div>
+      <div class="amount">{{ w.amount }} {{ w.coinSymbol }}</div>
+      <div class="value">{{ w.usdValue }}</div>
+      <div class="wallet">From {{ w.walletAddress }}</div>
+      <div class="value">{{ w.timestamp * 1000 | date:'medium' }}</div>
+      <div class="wallet" *ngIf="w.transactionHash">Transaction {{ w.transactionHash | slice:0:18 }}…</div>
+    </div>
+    <div *ngIf="!loading && !error && !feedMessage && !whales.length" class="empty">No whale transactions returned.</div>
+  </div>
+</div>

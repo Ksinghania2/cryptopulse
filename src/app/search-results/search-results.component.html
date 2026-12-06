@@ -1,0 +1,33 @@
+<div class="search-page">
+  <div class="page-header">
+    <button class="back-btn" (click)="goBack()">← Back</button>
+    <h1>Search results for "{{ query }}"</h1>
+    <span class="result-count">{{ results.length }} results</span>
+  </div>
+
+  <div class="results-grid" *ngIf="results.length > 0">
+    <div class="result-card" *ngFor="let r of results" [routerLink]="resultLink(r)">
+      <div class="type-badge">{{ r.type }}</div>
+      <div class="result-info">
+        <h3>{{ r.title }}</h3>
+        <p class="subtitle">{{ r.subtitle }}</p>
+        <div class="meta" *ngIf="r.date">{{ r.date }}</div>
+        <div class="meta" *ngIf="r.price">
+          <span class="price" [class.up]="r.up">{{ r.price }}</span>
+          <span class="change" [class.up]="r.up === true" [class.down]="r.up === false">{{ r.change == null ? 'Unavailable' : r.change + '%' }}</span>
+        </div>
+        <div class="meta" *ngIf="r.yesPercent !== undefined">
+          Yes: {{ r.yesPercent }}% · No: {{ r.noPercent }}% · 24h volume: {{ r.volume }}
+          <a *ngIf="r.sourceUrl" [href]="r.sourceUrl" target="_blank" rel="noopener noreferrer" (click)="$event.stopPropagation()">View provider market ↗</a>
+        </div>
+      </div>
+      <div class="type-icon">{{ typeEmoji(r.type) }}</div>
+    </div>
+  </div>
+
+  <div class="empty-state" *ngIf="results.length === 0">
+    <div class="empty-icon">🔍</div>
+    <h3>No results found</h3>
+    <p>Try searching for Bitcoin, Ethereum, regulation, ETF, or a token name.</p>
+  </div>
+</div>

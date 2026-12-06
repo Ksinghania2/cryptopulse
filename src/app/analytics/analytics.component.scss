@@ -1,0 +1,10 @@
+.page { padding: 24px; color: var(--text); }
+.head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.head h1 { margin: 0; font-size: 1.5rem; font-weight: 600; }
+.context { max-width: 760px; color: var(--text-muted); font-size: 13px; line-height: 1.55; margin: 0 0 16px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.card { background: var(--surface-raised); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+.card h3 { margin: 0 0 12px; color: var(--text-muted); font-size: 13px; text-transform: uppercase; }
+.big { font-size: 30px; font-weight: 700; margin: 8px 0; color: var(--text); }
+.sub { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+.error { color: var(--down); padding: 12px 0; }

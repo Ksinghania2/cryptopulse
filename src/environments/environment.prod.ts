@@ -6,6 +6,6 @@ declare global {
 
 export const environment = {
   production: true,
-  javaUrl: window.CRYPTOPULSE_API_URL || 'http://localhost:8081/api',
+  javaUrl: window.CRYPTOPULSE_API_URL || '/api',
   binanceUrl: 'https://api.binance.com/api/v3/ticker/24hr',
 };

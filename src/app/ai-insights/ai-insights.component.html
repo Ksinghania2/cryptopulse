@@ -1,0 +1,12 @@
+<div class="page">
+  <h1>Market factors</h1>
+  <p class="intro">Provider observations only. CryptoPulse does not generate a forecast, trading signal, or confidence score.</p>
+  <app-state-message *ngIf="loading" type="loading"><span class="skeleton" style="display:inline-block;width:120px;height:20px;"></span> Loading market factors…</app-state-message>
+  <div *ngIf="error && !loading" class="empty error" role="alert">{{ error }}</div>
+  <div class="factors" *ngIf="!loading && !error">
+    <div class="factor"><span>Fear & Greed · Alternative.me</span><span [class.up]="sentimentScore >= 50" [class.down]="sentimentScore < 50">{{ sentimentAvailable ? sentimentLabel + ' (' + sentimentScore + ')' : 'Unavailable' }}</span></div>
+    <div class="factor"><span>BTC 24h · Binance</span><span [class.up]="btcChangeValue >= 0" [class.down]="btcChangeValue < 0">{{ btcChange }}</span></div>
+    <div class="factor"><span>Whale Alert feed</span><span>{{ whaleMessage }}</span></div>
+  </div>
+  <div class="note">These are third-party observations, not personalized advice. Check provider timestamps and methodology before drawing conclusions.</div>
+</div>

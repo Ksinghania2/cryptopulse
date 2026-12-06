@@ -174,4 +174,16 @@ export class MarketService {
   getPredictions(): Observable<any[]> {
     return this.http.get<any[]>(`${this.javaUrl}/markets`);
   }
+
+  // --- FEATURE F: HISTORICAL KLINES (Binance via backend) ---
+  getKlines(symbol: string, interval: string, from: number, to: number): Observable<any[]> {
+    return this.http.get<any[]>(`${this.javaUrl}/prices/klines`, {
+      params: { symbol, interval, from: String(from), to: String(to) }
+    });
+  }
+
+  // --- FEATURE G: TOP 50 TICKERS (Binance via backend) ---
+  getTopTickers(limit = 50): Observable<any[]> {
+    return this.http.get<any[]>(`${this.javaUrl}/prices/top`, { params: { limit: String(limit) } });
+  }
 }

@@ -1,0 +1,17 @@
+<div class="page">
+  <div class="head">
+    <div>
+      <h1>Observed Market Relationships</h1>
+      <p class="context">BTC/ETH correlation uses recent browser-session returns sampled every 3 seconds. It is descriptive, not predictive or causal.</p>
+    </div>
+    <button class="btn btn-ghost" type="button" (click)="load()">Refresh</button>
+  </div>
+  <div *ngIf="error" class="empty error" role="alert">{{ error }}</div>
+  <div class="grid">
+    <div class="card">
+      <h3>BTC ↔ ETH Correlation</h3>
+      <div class="big">{{ corr?.correlation ?? 'Collecting data' }}</div>
+      <div class="sub">{{ corr?.interpretation || corr?.status }} · {{ corr?.samples ?? 0 }} paired returns</div>
+    </div>
+  </div>
+</div>

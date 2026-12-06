@@ -1,9 +1,11 @@
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Chart, registerables } from 'chart.js';
 import { MarketService } from '../market.service';
+
+Chart.register(...registerables);
 
 interface PriceAlert {
   id: string;
@@ -12,39 +14,51 @@ interface PriceAlert {
   target: number;
 }
 
+const SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'ADAUSDT'];
+const INTERVALS = [
+  { label: '1m', value: '1m', minutes: 1 },
+  { label: '5m', value: '5m', minutes: 5 },
+  { label: '15m', value: '15m', minutes: 15 },
+  { label: '1h', value: '1h', minutes: 60 },
+  { label: '4h', value: '4h', minutes: 240 },
+  { label: '1D', value: '1d', minutes: 1440 },
+];
+
 @Component({
   selector: 'app-charts',
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
     <div class="page">
-      <h1>📈 Crypto Charts</h1>
-      <div class="controls">
-        <label>Symbol:</label>
-        <select [(ngModel)]="symbol" (change)="reload()">
-          <option *ngFor="let s of symbols" [value]="s">{{ s }}</option>
-        </select>
-        <label>Interval:</label>
-        <select [(ngModel)]="interval" (change)="reload()">
-          <option value="1">1m</option>
-          <option value="5">5m</option>
-          <option value="15">15m</option>
-          <option value="60">1h</option>
-          <option value="D">1D</option>
-        </select>
-        <button type="button" (click)="reload()">Reload chart</button>
+      <div class="head">
+        <div>
+          <h1>Crypto Charts</h1>
+          <p class="intro">Historical candlestick data from Binance klines via the backend API.</p>
+        </div>
       </div>
-      <div class="chart-wrap">
-        <iframe [src]="widgetUrl" frameborder="0" allowtransparency="true" scrolling="no"></iframe>
+      <div class="controls">
+        <div class="segmented">
+          <button *ngFor="let s of symbols" [class.active]="symbol === s" (click)="setSymbol(s)">{{ s.replace('USDT', '') }}</button>
+        </div>
+        <div class="segmented">
+          <button *ngFor="let i of intervals" [class.active]="interval === i.value" (click)="setInterval(i.value)">{{ i.label }}</button>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <h2>{{ chartSymbol }} / USDT</h2>
+          <span class="current-price" *ngIf="currentPrice">{{ currentPrice | number:'1.2-2' }}</span>
+        </div>
+        <div class="chart-card-body">
+          <canvas #chartCanvas></canvas>
+        </div>
       </div>
       <section class="alerts" aria-labelledby="alerts-heading">
-        <div class="alerts-heading"><div><p class="eyebrow">LOCAL PRICE WATCH</p><h2 id="alerts-heading">Price alerts</h2></div><span class="current-price" *ngIf="currentPrice">{{ alertSymbol }} <span>$</span>{{ currentPrice | number:'1.2-2' }}</span></div>
+        <div class="alerts-heading"><div><p class="kicker">LOCAL PRICE WATCH</p><h2 id="alerts-heading">Price alerts</h2></div></div>
         <div class="alert-form">
           <label>Asset
             <select [(ngModel)]="alertSymbol">
-              <option value="BTC">BTC</option>
-              <option value="ETH">ETH</option>
-              <option value="SOL">SOL</option>
+              <option *ngFor="let s of symbols" [value]="s">{{ s.replace('USDT', '') }}</option>
             </select>
           </label>
           <fieldset>
@@ -57,7 +71,7 @@ interface PriceAlert {
           <label>Target price (USD)
             <input type="number" min="0.01" step="any" [(ngModel)]="targetPrice" placeholder="e.g. 75000">
           </label>
-          <button class="add-alert" type="button" (click)="addAlert()" [disabled]="!targetPrice || targetPrice <= 0">Add alert</button>
+          <button class="add-alert btn-primary" type="button" (click)="addAlert()" [disabled]="!targetPrice || targetPrice <= 0">Add alert</button>
         </div>
         <p class="alert-note" *ngIf="notice">{{ notice }}</p>
         <p class="alert-note">Alerts stay in this browser and are checked while this page is open. Notifications require browser permission.</p>
@@ -73,33 +87,29 @@ interface PriceAlert {
   `,
   styleUrl: './charts.component.scss'
 })
-export class ChartsComponent implements OnInit {
-  private sanitizer = inject(DomSanitizer);
+export class ChartsComponent implements OnInit, OnDestroy {
   private marketService = inject(MarketService);
   private destroyRef = inject(DestroyRef);
   private refreshToken = 0;
   private readonly storageKey = 'cryptopulse.price-alerts.v1';
   private currentPrices: Record<string, number> = {};
+  private chartInstance: Chart | null = null;
   alerts: PriceAlert[] = [];
-  alertSymbol = 'BTC';
+  alertSymbol = 'BTCUSDT';
   direction: PriceAlert['direction'] = 'above';
   targetPrice: number | null = null;
   notice = '';
-  symbols = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'ADAUSDT'];
+  symbols = SYMBOLS;
+  intervals = INTERVALS;
   symbol = 'BTCUSDT';
-  interval = '60';
+  interval = '1h';
 
-  get widgetUrl(): SafeResourceUrl {
-    const url = `https://s.tradingview.com/widgetembed/?frameElementId=tv&symbol=BINANCE:${this.symbol}&interval=${this.interval}&hidesidetoolbar=0&symboledit=1&saveimage=1&toolbarbg=fcd535&studies=[]&theme=dark&style=1&timezone=Etc/UTC&withdateranges=1&refresh=${this.refreshToken}`;
-    return this.sanitizer.bypassSecurityTrustResourceUrl(url);
-  }
-
-  get currentPrice(): number | undefined {
-    return this.currentPrices[this.alertSymbol];
-  }
+  get chartSymbol(): string { return this.symbol.replace('USDT', ''); }
+  get currentPrice(): number | undefined { return this.currentPrices[this.chartSymbol]; }
 
   ngOnInit() {
     this.alerts = this.loadAlerts();
+    this.loadHistory();
     this.marketService.getLivePrices().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: prices => {
         this.currentPrices = Object.fromEntries(prices
@@ -108,6 +118,62 @@ export class ChartsComponent implements OnInit {
         this.checkAlerts();
       },
       error: () => this.notice = 'Live prices are unavailable. Alerts are paused until the feed recovers.'
+    });
+  }
+
+  ngOnDestroy() {
+    this.chartInstance?.destroy();
+  }
+
+  setSymbol(s: string) { this.symbol = s; this.refreshToken += 1; this.loadHistory(); }
+  setInterval(v: string) { this.interval = v; this.refreshToken += 1; this.loadHistory(); }
+
+  private async loadHistory() {
+    try {
+      const minutes = this.intervals.find(i => i.value === this.interval)?.minutes ?? 60;
+      const limit = 300;
+      const from = Date.now() - minutes * limit * 60 * 1000;
+      const to = Date.now();
+      const data = await this.marketService.getKlines(this.symbol, this.interval, from, to).toPromise();
+      this.renderChart(data ?? []);
+    } catch {
+      this.notice = 'Chart history is unavailable.';
+    }
+  }
+
+  private renderChart(candles: Array<{ t: number; o: number; h: number; l: number; c: number }>) {
+    const canvas = document.querySelector('canvas');
+    if (!canvas) return;
+    this.chartInstance?.destroy();
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const labels = candles.map(c => new Date(c.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    const closes = candles.map(c => c.c);
+    this.chartInstance = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [{
+          label: `${this.chartSymbol} price`,
+          data: closes,
+          borderColor: '#3772ff',
+          backgroundColor: 'rgba(55, 114, 255, .12)',
+          fill: true,
+          tension: 0.2,
+          pointRadius: 0,
+          borderWidth: 2,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        plugins: { legend: { display: false }, tooltip: { mode: 'index', intersect: false } },
+        scales: {
+          x: { display: true, ticks: { color: '#8b97a8', maxTicksLimit: 8 }, grid: { color: 'rgba(255,255,255,.05)' } },
+          y: { display: true, ticks: { color: '#8b97a8', callback: v => '$' + Number(v).toLocaleString() }, grid: { color: 'rgba(255,255,255,.05)' } }
+        }
+      }
     });
   }
 
@@ -138,7 +204,6 @@ export class ChartsComponent implements OnInit {
       return current !== undefined && (alert.direction === 'above' ? current >= alert.target : current <= alert.target);
     });
     if (!triggered.length) return;
-
     for (const alert of triggered) {
       const current = this.currentPrices[alert.symbol];
       if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
@@ -156,17 +221,11 @@ export class ChartsComponent implements OnInit {
       const stored: unknown = JSON.parse(localStorage.getItem(this.storageKey) || '[]');
       if (!Array.isArray(stored)) return [];
       return stored.filter((item): item is PriceAlert =>
-        typeof item?.id === 'string' && ['BTC', 'ETH', 'SOL'].includes(item.symbol) &&
+        typeof item?.id === 'string' && SYMBOLS.includes(item.symbol) &&
         (item.direction === 'above' || item.direction === 'below') &&
         typeof item.target === 'number' && Number.isFinite(item.target) && item.target > 0);
-    } catch {
-      return [];
-    }
+    } catch { return []; }
   }
 
-  private saveAlerts() {
-    localStorage.setItem(this.storageKey, JSON.stringify(this.alerts));
-  }
-
-  reload() { this.refreshToken += 1; }
+  private saveAlerts() { localStorage.setItem(this.storageKey, JSON.stringify(this.alerts)); }
 }

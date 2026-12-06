@@ -1,19 +1,40 @@
 <div class="home-page">
-  <section class="welcome-banner">
-    <div class="welcome-copy-block">
+  <div class="ticker-strip" aria-label="Market ticker">
+    <div *ngFor="let asset of tickerItems" class="ticker-item">
+      <strong>{{ asset.symbol }}</strong>
+      <span>{{ formatPrice(asset.price) }}</span>
+      <span [class.change-up]="formatChange(asset.change).up === true" [class.change-down]="formatChange(asset.change).up === false">{{ formatChange(asset.change).text }}</span>
+    </div>
+  </div>
+
+  <section class="welcome-banner" aria-label="Bitcoin market overview">
+    <div class="banner-copy">
       <p class="kicker">CRYPTOPULSE / MARKET OVERVIEW</p>
-      <h1>Crypto markets<strong>, with context.</strong></h1>
-      <p class="welcome-copy">Live prices, market headlines, and a sourced sentiment index in one view.</p>
+      <h1>Live crypto markets, with context.</h1>
+      <p class="welcome-copy">Prices, headlines, and a sourced sentiment index in one view.</p>
       <div class="welcome-actions">
-        <a class="primary-action" routerLink="/charts">Open charts</a>
-        <a class="secondary-action" routerLink="/news">Read market news</a>
+        <a class="btn btn-primary" routerLink="/charts">Open charts</a>
+        <a class="btn btn-ghost" routerLink="/news">Read market news</a>
       </div>
     </div>
-    <article class="btc-chart" aria-label="Bitcoin live session price chart">
-      <div class="chart-heading">
-        <div><p class="kicker">BTC / USDT</p><h2>{{ btcPrice ? '$' + btcPrice : 'Waiting for price' }}</h2></div>
+    <article class="btc-card" aria-label="Bitcoin live session price chart">
+      <div class="chart-head">
+        <div>
+          <p class="kicker">BTC / USDT</p>
+          <h2>{{ btcPrice ? '$' + btcPrice : '—' }}</h2>
+        </div>
         <span class="live-state" [class.offline]="!pricesUpdatedAt && !!pricesError"><i></i>{{ pricesUpdatedAt ? 'LIVE' : pricesError ? 'OFFLINE' : 'CONNECTING' }}</span>
       </div>
+      <svg class="btc-svg" width="100%" height="110" viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="Bitcoin session price history" role="img">
+        <defs>
+          <linearGradient id="btcAreaGradient" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--accent)" stop-opacity=".22" />
+            <stop offset="100%" stop-color="var(--accent)" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        <path *ngIf="btcChartArea" class="btc-area" [attr.d]="btcChartArea" fill="url(#btcAreaGradient)" />
+        <polyline *ngIf="btcChartLine" class="btc-line" [attr.points]="btcChartLine" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
       <div class="chart-foot"><span>Binance spot</span><span>REST refresh · 3 sec</span></div>
       <app-price-change [price]="btcPriceNumber" [change]="btcChange"></app-price-change>
     </article>
@@ -27,12 +48,13 @@
   <section class="market-grid" aria-label="Market overview">
     <article class="panel prices-panel">
       <div class="panel-heading"><div><p class="kicker">BINANCE · SPOT</p><h2>Crypto prices</h2></div><a routerLink="/charts">Full charts ↗</a></div>
-      <p class="panel-message" *ngIf="pricesLoading">Loading prices…</p>
-      <p class="panel-error" *ngIf="!pricesLoading && pricesError">{{ pricesError }}</p>
+      <app-state-message *ngIf="pricesLoading" type="loading"><span class="skeleton" style="display:block;width:100%;height:120px;"></span></app-state-message>
+      <app-state-message *ngIf="!pricesLoading && pricesError" type="error">{{ pricesError }}</app-state-message>
       <div class="asset-list" *ngIf="!pricesLoading && !pricesError">
         <div class="asset-row" *ngFor="let asset of cryptoMarket">
-          <strong>{{ asset.symbol }}</strong><span>{{ asset.price == null ? 'Unavailable' : '$' + asset.price }}</span>
-          <span [class.positive]="asset.up === true" [class.negative]="asset.up === false">{{ asset.change == null ? 'Unavailable' : asset.change + '%' }}</span>
+          <strong>{{ asset.symbol }}</strong>
+          <span>{{ formatPrice(asset.price) }}</span>
+          <span [class.positive]="formatChange(asset.change).up === true" [class.negative]="formatChange(asset.change).up === false">{{ formatChange(asset.change).text }}</span>
         </div>
         <p class="panel-message" *ngIf="!cryptoMarket.length">No crypto market data returned.</p>
       </div>
@@ -40,8 +62,8 @@
 
     <article class="panel news-panel">
       <div class="panel-heading"><div><p class="kicker">COINTELEGRAPH RSS · 60 SEC REFRESH</p><h2>Market headlines</h2></div><a routerLink="/news">All news ↗</a></div>
-      <p class="panel-message" *ngIf="isLoadingNews">Loading news…</p>
-      <p class="panel-error" *ngIf="!isLoadingNews && newsError">{{ newsError }}</p>
+      <app-state-message *ngIf="isLoadingNews" type="loading"><span class="skeleton" style="display:block;width:100%;height:96px;"></span></app-state-message>
+      <app-state-message *ngIf="!isLoadingNews && newsError" type="error">{{ newsError }}</app-state-message>
       <div class="news-list" *ngIf="!isLoadingNews && !newsError">
         <a *ngFor="let article of newsArticles | slice:0:4" [href]="article.link" target="_blank" rel="noopener noreferrer">
           <span>{{ article.title }}</span><small>{{ article.source }} · {{ article.date }}</small>
@@ -52,11 +74,14 @@
 
     <article class="panel sentiment-panel">
       <div class="panel-heading"><div><p class="kicker">THIRD-PARTY INDICATOR</p><h2>Fear & Greed</h2></div><a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener noreferrer">Methodology ↗</a></div>
-      <p class="panel-message" *ngIf="isLoadingSentiment">Loading sentiment…</p>
-      <p class="panel-error" *ngIf="!isLoadingSentiment && sentimentError">{{ sentimentError }}</p>
+      <app-state-message *ngIf="isLoadingSentiment" type="loading"><span class="skeleton" style="display:inline-block;width:120px;height:20px;"></span> Loading sentiment…</app-state-message>
+      <app-state-message *ngIf="!isLoadingSentiment && sentimentError" type="error">{{ sentimentError }}</app-state-message>
       <ng-container *ngIf="!isLoadingSentiment && !sentimentError">
         <div class="sentiment-value" *ngIf="sentiment.available; else sentimentUnavailable">
-          <strong>{{ sentiment.score }}</strong><span>{{ sentiment.label }}</span>
+          <div class="gauge" [attr.data-score]="sentiment.score" [style.--score.%]="sentiment.score">
+            <strong>{{ sentiment.score }}</strong>
+          </div>
+          <span>{{ sentiment.label }}</span>
         </div>
         <p class="sentiment-observed" *ngIf="sentiment.available && sentiment.updatedAt">Provider observation {{ sentiment.updatedAt | date:'medium' }}</p>
         <ng-template #sentimentUnavailable><p class="panel-message">The provider did not return a score. No placeholder value is shown.</p></ng-template>
@@ -70,8 +95,8 @@
 
     <article class="panel stocks-panel">
       <div class="panel-heading"><div><p class="kicker">YAHOO FINANCE · 5 MIN CACHE</p><h2>Market indices</h2></div></div>
-      <p class="panel-message" *ngIf="stocksLoading">Loading market indices…</p>
-      <p class="panel-error" *ngIf="!stocksLoading && stocksError">{{ stocksError }}</p>
+      <app-state-message *ngIf="stocksLoading" type="loading"><span class="skeleton" style="display:block;width:100%;height:96px;"></span></app-state-message>
+      <app-state-message *ngIf="!stocksLoading && stocksError" type="error">{{ stocksError }}</app-state-message>
       <div class="asset-list" *ngIf="!stocksLoading && !stocksError">
         <div class="asset-row" *ngFor="let asset of stockMarket">
           <strong>{{ asset.symbol }}</strong><span>{{ asset.price }}</span>
@@ -84,8 +109,8 @@
     <article class="panel whale-panel">
       <div class="panel-heading"><div><p class="kicker">WHALE ALERT · ON-CHAIN PROVIDER</p><h2>Whale activity</h2></div><a routerLink="/movements">Activity details ↗</a></div>
       <p class="data-disclosure">{{ whalesMessage }}</p>
-      <p class="panel-message" *ngIf="isLoadingWhales">Loading whale activity…</p>
-      <p class="panel-error" *ngIf="!isLoadingWhales && whalesError">{{ whalesError }}</p>
+      <app-state-message *ngIf="isLoadingWhales" type="loading"><span class="skeleton" style="display:block;width:100%;height:96px;"></span></app-state-message>
+      <app-state-message *ngIf="!isLoadingWhales && whalesError" type="error">{{ whalesError }}</app-state-message>
       <div class="asset-list" *ngIf="!isLoadingWhales && !whalesError">
         <div class="asset-row" *ngFor="let whale of whales | slice:0:4">
           <strong>{{ whale.coinSymbol }}</strong><span>{{ whale.amount }}</span><span>{{ whale.usdValue }}</span>
@@ -95,9 +120,9 @@
     </article>
 
     <article class="panel prediction-panel">
-      <div class="panel-heading"><div><p class="kicker">POLYMARKET · PUBLIC MARKET DATA</p><h2>Market-implied odds</h2></div><a routerLink="/markets">All markets ↗</a></div>
-      <p class="panel-message" *ngIf="isLoadingPredict">Loading prediction markets…</p>
-      <p class="panel-error" *ngIf="!isLoadingPredict && predictionsError">{{ predictionsError }}</p>
+      <div class="panel-heading"><div><p class="kicker">POLYMARKET · PUBLIC MARKET DATA</p><h2>Market-implied odds</h2></div><a routerLink="/predictions">All markets ↗</a></div>
+      <app-state-message *ngIf="isLoadingPredict" type="loading"><span class="skeleton" style="display:block;width:100%;height:96px;"></span></app-state-message>
+      <app-state-message *ngIf="!isLoadingPredict && predictionsError" type="error">{{ predictionsError }}</app-state-message>
       <div class="prediction-list" *ngIf="!isLoadingPredict && !predictionsError">
         <div *ngFor="let market of predictionMarkets | slice:0:3">
           <strong>{{ market.event }}</strong>

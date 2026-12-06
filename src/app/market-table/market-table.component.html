@@ -1,0 +1,56 @@
+<div class="market-table-page">
+  <div class="head">
+    <div>
+      <h1>Markets</h1>
+      <p class="intro">Top 50 crypto assets by 24h volume from Binance. Star an asset to add it to your watchlist.</p>
+    </div>
+    <button class="btn btn-ghost" type="button" (click)="load()">Refresh</button>
+  </div>
+
+  <div class="toolbar">
+    <input class="search" type="search" [(ngModel)]="q" placeholder="Search assets…" aria-label="Search assets">
+    <div class="segmented">
+      <button [class.active]="sortKey === 'volume'" (click)="setSort('volume')">Volume</button>
+      <button [class.active]="sortKey === 'change'" (click)="setSort('change')">24h %</button>
+      <button [class.active]="sortKey === 'price'" (click)="setSort('price')">Price</button>
+      <button [class.active]="sortKey === 'symbol'" (click)="setSort('symbol')">Name</button>
+    </div>
+    <button class="btn" [class.active]="watchOnly" (click)="toggleWatchOnly()">★ Watchlist ({{ watchlistCount }})</button>
+  </div>
+
+  <app-state-message *ngIf="loading" type="loading"><span class="skeleton" style="display:block;width:100%;height:200px;"></span></app-state-message>
+  <app-state-message *ngIf="error && !loading" type="error">{{ error }} <button class="btn btn-ghost" type="button" (click)="load()">Retry</button></app-state-message>
+
+  <div class="table-wrap" *ngIf="!loading && !error">
+    <table class="market-table">
+      <thead>
+        <tr>
+          <th class="star-col"></th>
+          <th>Asset</th>
+          <th class="num">Price</th>
+          <th class="num">24h %</th>
+          <th class="num">24h Volume</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let row of filtered" [class.flash]="row.flash">
+          <td class="star-col">
+            <button class="star" [class.on]="isWatched(row.symbol)" (click)="toggleWatch(row.symbol)" [attr.aria-label]="isWatched(row.symbol) ? 'Remove from watchlist' : 'Add to watchlist'">★</button>
+          </td>
+          <td>
+            <div class="asset-cell">
+              <span class="logo" [style.background]="logoColor(row.symbol)">{{ row.symbol.charAt(0) }}</span>
+              <strong>{{ row.symbol }}</strong>
+            </div>
+          </td>
+          <td class="num">{{ formatPrice(row.price) }}</td>
+          <td class="num" [class.up]="row.up === true" [class.down]="row.up === false">{{ formatChange(row.change) }}</td>
+          <td class="num">{{ formatVolume(row.volume) }}</td>
+        </tr>
+        <tr *ngIf="!filtered.length">
+          <td colspan="5" class="empty">No assets match this view.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -1,33 +1,38 @@
 import { Component, OnInit, inject, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CommonModule } from '@angular/common';
+import { CommonModule, CurrencyPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { timer } from 'rxjs';
 import { WhaleFeed, WhaleService, WhaleTransaction } from '../whale.service';
 import { MarketService, CryptoNews, LivePrice } from '../market.service';
 import { Web3Service } from '../web3.service';
-import { PriceChangeComponent } from '../shared';
+import { PriceChangeComponent, StateMessageComponent } from '../shared';
+
+interface MarketIndex { symbol: string; price: string; change: string; up: boolean | null; }
+interface PredictionMarket { event: string; yesPercent: number; noPercent: number; volume: string; sourceUrl: string; }
 
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [CommonModule, RouterLink, PriceChangeComponent],
+  imports: [CommonModule, RouterLink, PriceChangeComponent, StateMessageComponent, CurrencyPipe],
   templateUrl: './home.component.html',
-  styleUrl: './home.component.scss'
+  styleUrl: './home.component.scss',
+  providers: [CurrencyPipe]
 })
 export class HomeComponent implements OnInit {
   whaleService = inject(WhaleService);
   marketService = inject(MarketService);
   web3Service = inject(Web3Service);
   private destroyRef = inject(DestroyRef);
+  private currency = inject(CurrencyPipe);
 
   whales: WhaleTransaction[] = [];
   cryptoMarket: LivePrice[] = [];
-  stockMarket: any[] = [];
+  stockMarket: MarketIndex[] = [];
   sentiment = { score: 0, label: 'Loading...', trend: 'same', available: false, source: 'Alternative.me', updatedAt: null as number | null };
   newsArticles: CryptoNews[] = [];
-  predictionMarkets: any[] = [];
-  portfolio: any[] = [];
+  predictionMarkets: PredictionMarket[] = [];
+  portfolio: { symbol: string; amount: number; value: number }[] = [];
   btcHistory: number[] = [];
   btcPriceNumber = 0;
   btcChange: number | null = null;
@@ -54,6 +59,57 @@ export class HomeComponent implements OnInit {
       : '';
   }
 
+  get tickerItems() {
+    return (this.cryptoMarket || []).slice(0, 6);
+  }
+
+  formatPrice(price: string | number | null): string {
+    const n = price == null ? NaN : Number(price);
+    return Number.isFinite(n) ? this.currency.transform(n, 'USD', 'symbol', '1.2-2') ?? '' : 'Unavailable';
+  }
+
+  formatChange(change: string | number | null): { text: string; up: boolean | null } {
+    if (change == null) return { text: 'Unavailable', up: null };
+    const n = typeof change === 'string' ? Number.parseFloat(change) : change;
+    if (!Number.isFinite(n)) return { text: 'Unavailable', up: null };
+    const sign = n > 0 ? '+' : n < 0 ? '−' : '';
+    return { text: `${sign}${Math.abs(n).toFixed(2)}%`, up: n >= 0 };
+  }
+
+  private chartRange(): { min: number; max: number; range: number } {
+    const data = this.btcHistory;
+    if (!data.length) return { min: 0, max: 0, range: 1 };
+    const min = Math.min(...data);
+    const max = Math.max(...data);
+    return { min, max: max === min ? min + 1 : max, range: Math.max(max - min, 1) };
+  }
+
+  get btcChartArea(): string {
+    const data = this.btcHistory;
+    if (data.length < 2) return '';
+    const { min, range } = this.chartRange();
+    const step = 100 / (data.length - 1);
+    let d = '';
+    data.forEach((value, index) => {
+      const x = index * step;
+      const y = 100 - ((value - min) / range) * 100;
+      d += index === 0 ? `M ${x},${y}` : ` L ${x},${y}`;
+    });
+    return d + ' L 100,100 L 0,100 Z';
+  }
+
+  get btcChartLine(): string {
+    const data = this.btcHistory;
+    if (!data.length) return '';
+    const { min, range } = this.chartRange();
+    const step = 100 / (data.length - 1 || 1);
+    return data.map((value, index) => {
+      const x = index * step;
+      const y = 100 - ((value - min) / range) * 100;
+      return `${x},${y}`;
+    }).join(' ');
+  }
+
   ngOnInit() {
     this.loadPortfolio();
     this.marketService.getLivePrices().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -67,17 +123,26 @@ export class HomeComponent implements OnInit {
         if (Number.isFinite(price)) {
           this.btcPriceNumber = price;
           const btc = data.find(a => a.symbol === 'BTC');
-          this.btcChange = btc ? btc.change : null;
+          this.btcChange = btc?.change ? Number.parseFloat(btc.change) : null;
         }
         if (Number.isFinite(price)) this.btcHistory = [...this.btcHistory, price].slice(-40);
       },
       error: () => {
         this.pricesLoading = false;
-        this.pricesError = 'Crypto prices could not be loaded. Check the backend connection.';
+        this.pricesError = 'Crypto prices could not be loaded.';
       }
     });
     this.marketService.getMacroStocks().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (data) => { this.stockMarket = data; this.stocksLoading = false; this.stocksError = ''; },
+      next: (data: any) => {
+        this.stockMarket = (data || []).map((s: any) => ({
+          symbol: s.symbol || '',
+          price: s.price || '',
+          change: s.change || '',
+          up: s.up === true || s.up === false ? s.up : null
+        }));
+        this.stocksLoading = false;
+        this.stocksError = '';
+      },
       error: () => { this.stocksLoading = false; this.stocksError = 'Market indices could not be loaded.'; }
     });
     this.marketService.getSentiment().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -102,7 +167,13 @@ export class HomeComponent implements OnInit {
     this.isLoadingPredict = true;
     this.marketService.getPredictions().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (data: any[]) => {
-        this.predictionMarkets = data;
+        this.predictionMarkets = (data || []).map((m: any) => ({
+          event: m.event || '',
+          yesPercent: Number(m.yesPercent) || 0,
+          noPercent: Number(m.noPercent) || 0,
+          volume: m.volume || '',
+          sourceUrl: m.sourceUrl || ''
+        }));
         this.isLoadingPredict = false;
         this.predictionsError = '';
       },
@@ -113,7 +184,7 @@ export class HomeComponent implements OnInit {
   loadNews() {
     this.marketService.getNews().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (d) => { this.newsArticles = d; this.isLoadingNews = false; this.newsError = ''; },
-      error: () => { this.isLoadingNews = false; this.newsError = 'News is temporarily unavailable. Check the backend connection.'; }
+      error: () => { this.isLoadingNews = false; this.newsError = 'News is temporarily unavailable.'; }
     });
   }
 

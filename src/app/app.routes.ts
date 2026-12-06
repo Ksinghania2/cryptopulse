@@ -1,19 +1,17 @@
 import { Routes } from '@angular/router';
-import { HomeComponent } from './home/home.component';
-import { VideosComponent } from './videos/videos.component';
-import { ChartsComponent } from './charts/charts.component';
-import { NewsComponent } from './news/news.component';
-import { MarketsComponent } from './markets/markets.component';
-import { SearchResultsComponent } from './search-results/search-results.component';
-import { InvestmentsComponent } from './investments/investments.component';
 
 export const routes: Routes = [
-  { path: '', component: HomeComponent },
-  { path: 'search', component: SearchResultsComponent },
-  { path: 'videos', component: VideosComponent },
-  { path: 'charts', component: ChartsComponent },
-  { path: 'news', component: NewsComponent },
-  { path: 'markets', component: MarketsComponent },
-  { path: 'investments', component: InvestmentsComponent },
-  { path: '**', redirectTo: '' }
+  { path: '', title: 'CryptoPulse — Live Crypto Market Dashboard', loadComponent: () => import('./home/home.component').then(m => m.HomeComponent) },
+  { path: 'search', title: 'Search — CryptoPulse', loadComponent: () => import('./search-results/search-results.component').then(m => m.SearchResultsComponent) },
+  { path: 'videos', title: 'Crypto Videos — CryptoPulse', loadComponent: () => import('./videos/videos.component').then(m => m.VideosComponent) },
+  { path: 'charts', title: 'Crypto Charts — CryptoPulse', loadComponent: () => import('./charts/charts.component').then(m => m.ChartsComponent) },
+  { path: 'news', title: 'Crypto News — CryptoPulse', loadComponent: () => import('./news/news.component').then(m => m.NewsComponent) },
+  { path: 'markets', title: 'Markets — CryptoPulse', loadComponent: () => import('./market-table/market-table.component').then(m => m.MarketTableComponent) },
+  { path: 'predictions', title: 'Prediction Markets — CryptoPulse', loadComponent: () => import('./markets/markets.component').then(m => m.MarketsComponent) },
+  { path: 'investments', title: 'Investment Guide — CryptoPulse', loadComponent: () => import('./investments/investments.component').then(m => m.InvestmentsComponent) },
+  { path: 'movements', title: 'Whale Movements — CryptoPulse', loadComponent: () => import('./movements/movements.component').then(m => m.MovementsComponent) },
+  { path: 'ai', title: 'Market Factors — CryptoPulse', loadComponent: () => import('./ai-insights/ai-insights.component').then(m => m.AiInsightsComponent) },
+  { path: 'analytics', title: 'Market Analytics — CryptoPulse', loadComponent: () => import('./analytics/analytics.component').then(m => m.AnalyticsComponent) },
+  { path: 'regulations', title: 'Crypto Regulations — CryptoPulse', loadComponent: () => import('./regulations/regulations.component').then(m => m.RegulationsComponent) },
+  { path: '**', title: 'Page Not Found — CryptoPulse', loadComponent: () => import('./not-found.component').then(m => m.NotFoundComponent) }
 ];

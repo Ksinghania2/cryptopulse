@@ -1,32 +1,26 @@
 import { Component, OnInit, inject, DestroyRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MarketService } from '../market.service';
+import { MarketService, LivePrice } from '../market.service';
+
+interface Correlation {
+  correlation: number | string | null;
+  interpretation: string;
+  samples: number;
+  status: string;
+}
 
 @Component({
   selector: 'app-analytics',
   standalone: true,
   imports: [CommonModule],
-  template: `
-    <div class="page">
-      <div class="head"><h1>Observed Market Relationships</h1><button type="button" (click)="load()">Refresh</button></div>
-      <p class="context">BTC/ETH correlation uses recent browser-session returns sampled every 3 seconds. It is descriptive, not predictive or causal.</p>
-      <p *ngIf="error" class="error" role="alert">{{ error }}</p>
-      <div class="grid">
-        <div class="card">
-          <h3>BTC ↔ ETH Correlation</h3>
-          <div class="big">{{ corr?.correlation ?? 'Collecting data' }}</div>
-          <div class="sub">{{ corr?.interpretation || corr?.status }} · {{ corr?.samples ?? 0 }} paired returns</div>
-        </div>
-      </div>
-    </div>
-  `,
-  styles: [`.page{padding:24px;color:#eaecef}.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}h1{margin:0}.head button{border:1px solid #64572b;border-radius:8px;background:#282719;color:#fcd535;padding:8px 13px;cursor:pointer}.context{max-width:760px;color:#a7afa6;font-size:13px;line-height:1.55}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}.card{background:#151a21;border:1px solid #2b3139;border-radius:8px;padding:20px}.card h3{margin:0 0 12px;color:#b1b8ae;font-size:13px;text-transform:uppercase}.big{font-size:30px;font-weight:700;margin:8px 0}.sub{font-size:13px;color:#a7afa6;margin-top:4px}.error{color:#f19aa4;padding:12px 0}`]
+  templateUrl: './analytics.component.html',
+  styleUrl: './analytics.component.scss'
 })
 export class AnalyticsComponent implements OnInit {
-  private destroyRef = inject(DestroyRef);
   private marketService = inject(MarketService);
-  corr: any = null;
+  private destroyRef = inject(DestroyRef);
+  corr: Correlation | null = null;
   loading = true;
   error = '';
   private btcHistory: number[] = [];
@@ -34,7 +28,7 @@ export class AnalyticsComponent implements OnInit {
 
   ngOnInit() {
     this.marketService.getLivePrices().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (prices) => {
+      next: (prices: LivePrice[]) => {
         const btc = Number(prices.find(price => price.symbol === 'BTC')?.price);
         const eth = Number(prices.find(price => price.symbol === 'ETH')?.price);
         if (Number.isFinite(btc) && btc > 0 && Number.isFinite(eth) && eth > 0) {
@@ -57,7 +51,6 @@ export class AnalyticsComponent implements OnInit {
       this.loading = false;
       return;
     }
-
     const btcReturns = this.returns(this.btcHistory);
     const ethReturns = this.returns(this.ethHistory);
     const correlation = this.pearson(btcReturns, ethReturns);
@@ -90,5 +83,4 @@ export class AnalyticsComponent implements OnInit {
     }
     return sumX === 0 || sumY === 0 ? 0 : numerator / Math.sqrt(sumX * sumY);
   }
-
 }

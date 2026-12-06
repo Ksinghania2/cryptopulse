@@ -1,0 +1,19 @@
+<div class="page">
+  <div class="head">
+    <div>
+      <h1>Crypto News</h1>
+      <p class="intro">Sourced headlines from Cointelegraph, refreshed every 60 seconds.</p>
+    </div>
+    <button class="btn btn-ghost" type="button" (click)="load()">Refresh</button>
+  </div>
+  <input class="search" type="search" [(ngModel)]="q" placeholder="Search news…" aria-label="Search news" />
+  <app-state-message *ngIf="loading" type="loading"><span class="skeleton" style="display:inline-block;width:120px;height:20px;"></span> Loading news…</app-state-message>
+  <app-state-message *ngIf="error && !loading" type="error" role="alert">{{ error }} <button class="btn btn-ghost" type="button" (click)="load()">Retry</button></app-state-message>
+  <div class="list">
+    <a *ngFor="let a of filtered" [href]="a.link" target="_blank" rel="noopener noreferrer" class="card">
+      <div class="meta">{{ a.source }} · {{ a.date }}</div>
+      <div class="title">{{ a.title }}</div>
+    </a>
+    <div *ngIf="!loading && !error && !filtered.length" class="empty">No articles match this search.</div>
+  </div>
+</div>

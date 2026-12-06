@@ -1,16 +1,38 @@
-import { Component, OnInit, Input } from '@angular/core';
+import { Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'app-price-change',
   standalone: true,
   imports: [CommonModule],
-  template: `\n  <span class="price-change">\n    <span *ngIf="change >= 0" class="up">▲</span>\n    <span *ngIf="change < 0" class="down">▼</span>\n    {{ price | currency:'USD':'symbol': '1.2-2' }}\n    <span *ngIf="change !== null">{{ change > 0 ? '+' : '' }}{{ change }}%</span>\n  </span>\n  `,
-  styles: [`\n    .price-change {\n      display: inline-flex;\n      align-items: center;\n      gap: 2px;\n      font-size: .75rem;\n    }\n    .price-change span.up { color: var(--up); }\n    .price-change span.down { color: var(--down); }\n  `],
+  template: `
+    <span class="price-change">
+      {{ price | currency:'USD':'symbol':'1.2-2' }}
+      <span *ngIf="hasChange" [class.up]="changeValue > 0" [class.down]="changeValue < 0" [class.neutral]="changeValue === 0">
+        <span *ngIf="changeValue >= 0" class="up">▲</span>
+        <span *ngIf="changeValue < 0" class="down">▼</span>
+        {{ changeSign }}{{ changeValue | number:'1.2-2' }}%
+      </span>
+    </span>
+  `,
+  styles: [`
+    .price-change {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      font-size: .75rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .price-change span.up { color: var(--up); }
+    .price-change span.down { color: var(--down); }
+    .price-change span.neutral { color: var(--muted); }
+  `]
 })
-export class PriceChangeComponent implements OnInit {
+export class PriceChangeComponent {
   @Input() price = 0;
-  @Input() change = null as number | null;
+  @Input() change: number | null = null;
 
-  ngOnInit() {}
+  get hasChange(): boolean { return this.change !== null; }
+  get changeValue(): number { return this.change ?? 0; }
+  get changeSign(): string { return this.changeValue > 0 ? '+' : ''; }
 }

@@ -1,0 +1,23 @@
+<div class="page">
+  <div class="head">
+    <div>
+      <h1>Market-implied odds</h1>
+      <p class="intro">Read-only probabilities and traded volume from Polymarket. CryptoPulse does not collect votes or place trades.</p>
+    </div>
+    <span class="badge badge-blue">30 SEC REFRESH</span>
+  </div>
+  <app-state-message *ngIf="loading" type="loading"><span class="skeleton" style="display:inline-block;width:120px;height:20px;"></span> Loading markets…</app-state-message>
+  <app-state-message *ngIf="error && !loading" type="error" role="alert">{{ error }} <button class="btn btn-ghost" type="button" (click)="load()">Retry</button></app-state-message>
+  <div class="list">
+    <div *ngIf="!loading && !error && !markets.length" class="empty">No prediction markets are available.</div>
+    <div *ngFor="let m of markets" class="card">
+      <div class="q">{{ m.event }}</div>
+      <div class="bars">
+        <span class="bar yes" [style.width.%]="m.yesPercent">YES {{ m.yesPercent }}%</span>
+        <span class="bar no" [style.width.%]="m.noPercent">NO {{ m.noPercent }}%</span>
+      </div>
+      <div class="vol">Vol: {{ m.volume }}</div>
+      <a class="source" [href]="m.sourceUrl" target="_blank" rel="noopener noreferrer">View market on Polymarket ↗</a>
+    </div>
+  </div>
+</div>
