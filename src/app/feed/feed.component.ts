@@ -19,6 +19,7 @@ interface FeedItem {
   link?: string;
   videoId?: string;
   thumbnail?: string;
+  image?: string;
 }
 
 interface VideoFeedItem {
@@ -138,7 +139,8 @@ export class FeedComponent implements OnInit, AfterViewInit {
           kind: 'news',
           title: a.title,
           meta: `${a.source} · ${a.date}`,
-          link: a.link
+          link: a.link,
+          image: a.image
         })))
     );
   }

@@ -38,22 +38,52 @@
   <section class="live-section" aria-labelledby="live-heading">
     <div class="live-head">
       <div>
-        <div class="section-kicker">Live · India</div>
+        <div class="section-kicker">Live · by country</div>
         <h2 id="live-heading">Long-term investment prices</h2>
       </div>
-      <span class="live-updated" *ngIf="liveUpdatedAt">Updated {{ liveUpdatedAt | date:'medium' }}</span>
+      <span class="live-updated" *ngIf="updatedAt">Updated {{ updatedAt | date:'medium' }}</span>
     </div>
 
-    <div class="live-grid" *ngIf="!liveLoading && !liveError">
-      <article class="live-card" *ngFor="let row of livePrices">
-        <div class="live-name">{{ row.name }}</div>
-        <div class="live-price">{{ formatPrice(row) }}<span class="live-unit" *ngIf="row.unit"> / {{ row.unit }}</span></div>
-        <div class="live-change" [class.positive]="row.up" [class.negative]="!row.up">{{ row.change }}</div>
-        <div class="live-note">{{ row.note }}</div>
+    <div class="live-controls">
+      <label>Country
+        <select [ngModel]="country" (ngModelChange)="setCountry($event)">
+          <option *ngFor="let c of countries" [value]="c.code">{{ c.name }}</option>
+        </select>
+      </label>
+      <label *ngIf="country === 'IN'">State
+        <select [ngModel]="state" (ngModelChange)="setState($event)">
+          <option *ngFor="let s of indianStates" [value]="s">{{ s }}</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="live-grid" *ngIf="!loading && !error && data">
+      <article class="live-card" *ngFor="let item of data.items">
+        <div class="live-name">{{ item.name }}</div>
+        <div class="live-price">{{ formatPrice(item) }}<span class="live-unit" *ngIf="item.unit"> / {{ item.unit }}</span></div>
+        <div class="live-note">{{ item.note }}</div>
       </article>
     </div>
-    <p class="live-empty" *ngIf="liveLoading">Loading live prices…</p>
-    <p class="live-empty error" *ngIf="liveError">{{ liveError }} <button class="btn btn-ghost" type="button" (click)="loadLivePrices()">Retry</button></p>
+
+    <div class="state-table" *ngIf="!loading && !error && data?.states?.length">
+      <p class="section-kicker">Gold & silver by Indian state (indicative)</p>
+      <table>
+        <thead>
+          <tr><th>State</th><th>Gold / 10 g</th><th>Silver / kg</th><th>Real estate / sq ft</th></tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let s of data?.states">
+            <td>{{ s.name }}</td>
+            <td>{{ formatStatePrice(s.gold) }}</td>
+            <td>{{ formatStatePrice(s.silver) }}</td>
+            <td>{{ formatStatePrice(s.realestate) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="live-empty" *ngIf="loading">Loading prices…</p>
+    <p class="live-empty error" *ngIf="error">{{ error }} <button class="btn btn-ghost" type="button" (click)="load()">Retry</button></p>
   </section>
 
   <nav class="category-filters" aria-label="Filter investment categories">

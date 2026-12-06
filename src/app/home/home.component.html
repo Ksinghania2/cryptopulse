@@ -14,7 +14,7 @@
       <p class="welcome-copy">Prices, headlines, and a sourced sentiment index in one view.</p>
       <div class="welcome-actions">
         <a class="btn btn-primary" routerLink="/charts">Open charts</a>
-        <a class="btn btn-ghost" routerLink="/news">Read market news</a>
+        <a class="btn btn-ghost" routerLink="/shorts">Open Shorts</a>
       </div>
     </div>
     <article class="btc-card" aria-label="Bitcoin live session price chart">
@@ -61,6 +61,15 @@
     </article>
   </section>
 
+  <section class="stats-row" aria-label="Market statistics">
+    <div class="stat"><span class="stat-label">Assets tracked</span><strong>{{ cryptoMarket.length }}</strong></div>
+    <div class="stat"><span class="stat-label">Gainers</span><strong class="up">{{ gainersCount }}</strong></div>
+    <div class="stat"><span class="stat-label">Losers</span><strong class="down">{{ losersCount }}</strong></div>
+    <div class="stat"><span class="stat-label">Fear &amp; Greed</span><strong>{{ sentiment.available ? sentiment.score : '—' }}</strong></div>
+    <div class="stat"><span class="stat-label">News sources</span><strong>5</strong></div>
+    <div class="stat"><span class="stat-label">Updated</span><strong class="stat-time">{{ pricesUpdatedAt ? (pricesUpdatedAt | date:'shortTime') : '—' }}</strong></div>
+  </section>
+
   <section class="market-section-heading" aria-labelledby="market-heading">
     <div><p class="kicker">MARKET DATA</p><h2 id="market-heading">Market overview</h2></div>
     <div class="breadth">
@@ -86,11 +95,11 @@
     </article>
 
     <article class="panel news-panel">
-      <div class="panel-heading"><div><p class="kicker">COINTELEGRAPH RSS · 60 SEC REFRESH</p><h2>Market headlines</h2></div><a routerLink="/news">All news ↗</a></div>
+      <div class="panel-heading"><div><p class="kicker">COINTELEGRAPH RSS · 60 SEC REFRESH</p><h2>Market headlines</h2></div><a routerLink="/shorts">All news ↗</a></div>
       <app-state-message *ngIf="isLoadingNews" type="loading"><span class="skeleton" style="display:block;width:100%;height:96px;"></span></app-state-message>
       <app-state-message *ngIf="!isLoadingNews && newsError" type="error">{{ newsError }}</app-state-message>
       <div class="news-list" *ngIf="!isLoadingNews && !newsError">
-        <a *ngFor="let article of newsArticles | slice:0:4" [href]="article.link" target="_blank" rel="noopener noreferrer">
+        <a *ngFor="let article of newsArticles | slice:0:6" [href]="article.link" target="_blank" rel="noopener noreferrer">
           <span>{{ article.title }}</span><small>{{ article.source }} · {{ article.date }}</small>
         </a>
         <p class="panel-message" *ngIf="!newsArticles.length">No news articles are available right now.</p>

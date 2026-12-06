@@ -30,6 +30,7 @@
 
       <ng-template #newsCard>
         <a class="news-fill" [href]="item.link" target="_blank" rel="noopener noreferrer">
+          <img *ngIf="item.image" class="news-bg" [src]="item.image" [alt]="item.title" loading="lazy" (error)="onErr($event)">
           <div class="news-content">
             <span class="meta">{{ item.meta }}</span>
             <h2>{{ item.title }}</h2>

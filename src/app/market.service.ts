@@ -9,6 +9,7 @@ export interface CryptoNews {
   link: string;
   date: string;
   source: string;
+  image?: string;
 }
 
 export interface LivePrice {

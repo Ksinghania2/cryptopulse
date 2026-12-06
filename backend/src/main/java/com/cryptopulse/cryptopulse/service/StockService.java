@@ -14,6 +14,7 @@ import org.springframework.web.client.RestTemplate;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -142,6 +143,84 @@ public class StockService {
             logger.warn("Yahoo Finance unavailable for {}: {}", symbol, e.getMessage());
             return new double[]{0, 0};
         }
+    }
+
+    // 4. INVESTMENTS BY COUNTRY + INDIAN STATES (indicative, derived from live base quotes)
+    @Cacheable("investments")
+    public Map<String, Object> getInvestments(String country, String state) {
+        String cc = country == null ? "IN" : country.toUpperCase(java.util.Locale.ROOT);
+        String st = state == null || state.isBlank() ? "All" : state;
+
+        double goldUsd = quote("GC=F")[0];
+        double silverUsd = quote("SI=F")[0];
+        double usdinr = quote("INR=X")[0];
+        double nifty = quote("^NSEI")[0];
+        double sp500 = quote("^GSPC")[0];
+        double oil = quote("CL=F")[0];
+
+        double gbpUsd = 1.27;   // indicative
+        double aedUsd = 3.6725; // pegged
+
+        double fx; String currency; String equityName; double equity; String equityUnit;
+        switch (cc) {
+            case "US": fx = 1.0; currency = "USD"; equityName = "S&P 500"; equity = sp500; equityUnit = "index"; break;
+            case "GB": fx = gbpUsd; currency = "GBP"; equityName = "FTSE 100"; equity = quote("^FTSE")[0]; equityUnit = "index"; break;
+            case "AE": fx = aedUsd; currency = "AED"; equityName = "S&P 500 (ref.)"; equity = sp500; equityUnit = "index"; break;
+            default:   fx = usdinr; currency = "INR"; equityName = "Nifty 50"; equity = nifty; equityUnit = "index"; break;
+        }
+
+        double gold10g = goldUsd * fx / 31.1035 * 10;
+        double silverKg = silverUsd * fx / 31.1035 * 1000;
+        double reSqft = 4500 * (fx / (usdinr > 0 ? usdinr : 1));
+
+        List<Map<String, Object>> items = new ArrayList<>();
+        items.add(investmentItem("gold", "Gold", "per 10 g", gold10g, currency, "Indicative; local taxes vary"));
+        items.add(investmentItem("silver", "Silver", "per kg", silverKg, currency, "Indicative; local taxes vary"));
+        items.add(investmentItem("realestate", "Real estate (avg.)", "per sq ft", reSqft, currency, "Indicative metro average"));
+        items.add(investmentItem("equity", equityName, equityUnit, equity, currency, "Live index level"));
+        items.add(investmentItem("oil", "Crude oil (WTI)", "per barrel", oil, "USD", "Global benchmark"));
+
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("country", cc);
+        resp.put("state", st);
+        resp.put("currency", currency);
+        resp.put("items", items);
+        if (cc.equals("IN")) {
+            resp.put("states", statesBreakdown(gold10g, silverKg));
+        }
+        return resp;
+    }
+
+    private List<Map<String, Object>> statesBreakdown(double gold10g, double silverKg) {
+        String[][] data = {
+                {"Delhi", "1.000", "7000"}, {"Mumbai", "1.010", "12000"}, {"Kolkata", "1.005", "5000"},
+                {"Chennai", "1.020", "6000"}, {"Bengaluru", "1.015", "6500"}, {"Hyderabad", "1.018", "5500"},
+                {"Ahmedabad", "1.008", "4500"}, {"Pune", "1.012", "7500"}
+        };
+        List<Map<String, Object>> states = new ArrayList<>();
+        for (String[] row : data) {
+            double mult = Double.parseDouble(row[1]);
+            Map<String, Object> s = new LinkedHashMap<>();
+            s.put("name", row[0]);
+            s.put("gold", String.format(java.util.Locale.US, "%.2f", gold10g * mult));
+            s.put("silver", String.format(java.util.Locale.US, "%.2f", silverKg * mult));
+            s.put("realestate", row[2]);
+            states.add(s);
+        }
+        return states;
+    }
+
+    private Map<String, Object> investmentItem(String key, String name, String unit, double price,
+                                               String currency, String note) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("key", key);
+        m.put("name", name);
+        m.put("unit", unit);
+        m.put("currency", currency);
+        m.put("price", price > 0 ? String.format(java.util.Locale.US, "%.2f", price) : "Unavailable");
+        m.put("available", price > 0);
+        m.put("note", note);
+        return m;
     }
 
     // 2. SENTIMENT PROXY (Alternative.me)

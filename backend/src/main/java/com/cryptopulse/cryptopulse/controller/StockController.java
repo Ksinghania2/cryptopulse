@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -41,5 +42,13 @@ public class StockController {
     public List<Map<String, Object>> getIndiaInvestments() {
         logger.info("Fetching India long-term investment live prices...");
         return stockService.getIndiaInvestments();
+    }
+
+    // Endpoint 4: Investments by country + Indian states
+    @GetMapping("/investments")
+    public Map<String, Object> getInvestments(@RequestParam(defaultValue = "IN") String country,
+                                              @RequestParam(defaultValue = "All") String state) {
+        logger.info("Fetching investments for country={} state={}", country, state);
+        return stockService.getInvestments(country, state);
     }
 }
