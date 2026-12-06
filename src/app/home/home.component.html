@@ -23,26 +23,51 @@
           <p class="kicker">BTC / USDT</p>
           <h2>{{ btcPrice ? '$' + btcPrice : '—' }}</h2>
         </div>
-        <span class="live-state" [class.offline]="!pricesUpdatedAt && !!pricesError"><i></i>{{ pricesUpdatedAt ? 'LIVE' : pricesError ? 'OFFLINE' : 'CONNECTING' }}</span>
+        <div class="chart-head-right">
+          <span class="live-state" [class.offline]="!pricesUpdatedAt && !!pricesError"><i></i>{{ pricesUpdatedAt ? 'LIVE' : pricesError ? 'OFFLINE' : 'CONNECTING' }}</span>
+          <div class="segmented" role="group" aria-label="Chart range">
+            <button type="button" [class.active]="btcRange === '24H'" (click)="setRange('24H')">24H</button>
+            <button type="button" [class.active]="btcRange === '7D'" (click)="setRange('7D')">7D</button>
+            <button type="button" [class.active]="btcRange === '1M'" (click)="setRange('1M')">1M</button>
+          </div>
+        </div>
       </div>
-      <svg class="btc-svg" width="100%" height="110" viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="Bitcoin session price history" role="img">
-        <defs>
-          <linearGradient id="btcAreaGradient" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="var(--accent)" stop-opacity=".22" />
-            <stop offset="100%" stop-color="var(--accent)" stop-opacity="0" />
-          </linearGradient>
-        </defs>
-        <path *ngIf="btcChartArea" class="btc-area" [attr.d]="btcChartArea" fill="url(#btcAreaGradient)" />
-        <polyline *ngIf="btcChartLine" class="btc-line" [attr.points]="btcChartLine" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-      </svg>
-      <div class="chart-foot"><span>Binance spot</span><span>REST refresh · 3 sec</span></div>
-      <app-price-change [price]="btcPriceNumber" [change]="btcChange"></app-price-change>
+      <div class="chart-wrap">
+        <div class="chart-y chart-y-max">{{ chartMaxLabel }}</div>
+        <div class="chart-y chart-y-min">{{ chartMinLabel }}</div>
+        <svg class="btc-svg" width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="Bitcoin price history" role="img">
+          <defs>
+            <linearGradient id="btcAreaGradient" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="var(--accent)" stop-opacity=".28" />
+              <stop offset="100%" stop-color="var(--accent)" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <line class="grid-line" x1="0" y1="25" x2="100" y2="25"></line>
+          <line class="grid-line" x1="0" y1="50" x2="100" y2="50"></line>
+          <line class="grid-line" x1="0" y1="75" x2="100" y2="75"></line>
+          <path *ngIf="btcChartArea" class="btc-area" [attr.d]="btcChartArea" fill="url(#btcAreaGradient)" />
+          <polyline *ngIf="btcChartLine" class="btc-line" [attr.points]="btcChartLine" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+        </svg>
+        <div class="chart-x">
+          <span>{{ btcRange === '24H' ? '24 hours ago' : btcRange === '7D' ? '7 days ago' : '30 days ago' }}</span>
+          <span>Now</span>
+        </div>
+      </div>
+      <div class="chart-foot">
+        <span>Binance spot</span>
+        <span>Last {{ chartLastLabel }}</span>
+        <app-price-change [price]="btcPriceNumber" [change]="btcChange"></app-price-change>
+      </div>
     </article>
   </section>
 
   <section class="market-section-heading" aria-labelledby="market-heading">
     <div><p class="kicker">MARKET DATA</p><h2 id="market-heading">Market overview</h2></div>
-    <span class="updated-at" *ngIf="pricesUpdatedAt">Prices refreshed {{ pricesUpdatedAt | date:'shortTime' }}</span>
+    <div class="breadth">
+      <span class="up">{{ gainersCount }} up</span>
+      <span class="down">{{ losersCount }} down</span>
+      <span class="updated-at" *ngIf="pricesUpdatedAt">Updated {{ pricesUpdatedAt | date:'shortTime' }}</span>
+    </div>
   </section>
 
   <section class="market-grid" aria-label="Market overview">
@@ -131,6 +156,26 @@
           <a class="market-source" [href]="market.sourceUrl" target="_blank" rel="noopener noreferrer">Open market · 24h volume {{ market.volume }} ↗</a>
         </div>
         <p class="panel-message" *ngIf="!predictionMarkets.length">No prediction markets returned.</p>
+      </div>
+    </article>
+
+    <article class="panel movers-panel">
+      <div class="panel-heading"><div><p class="kicker">24H LEADERS</p><h2>Top movers</h2></div><a routerLink="/markets">All markets ↗</a></div>
+      <div class="movers-grid">
+        <div class="movers-col">
+          <p class="movers-label up">Gainers</p>
+          <div class="mover-row" *ngFor="let a of topGainers">
+            <strong>{{ a.symbol }}</strong><span>{{ formatPrice(a.price) }}</span><span class="up">{{ formatChange(a.change).text }}</span>
+          </div>
+          <p class="panel-message" *ngIf="!topGainers.length">No gainers right now.</p>
+        </div>
+        <div class="movers-col">
+          <p class="movers-label down">Losers</p>
+          <div class="mover-row" *ngFor="let a of topLosers">
+            <strong>{{ a.symbol }}</strong><span>{{ formatPrice(a.price) }}</span><span class="down">{{ formatChange(a.change).text }}</span>
+          </div>
+          <p class="panel-message" *ngIf="!topLosers.length">No losers right now.</p>
+        </div>
       </div>
     </article>
   </section>
