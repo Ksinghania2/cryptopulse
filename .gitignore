@@ -19,6 +19,9 @@ node_modules/
 /backups/
 /.tsupgrader/
 
+# Local database (H2 file)
+backend/data/
+
 # Python bytecode
 *.pyc
 __pycache__/

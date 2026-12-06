@@ -7,6 +7,8 @@ export const routes: Routes = [
   { path: 'charts', title: 'Crypto Charts — CryptoPulse', loadComponent: () => import('./charts/charts.component').then(m => m.ChartsComponent) },
   { path: 'news', title: 'Crypto News — CryptoPulse', loadComponent: () => import('./news/news.component').then(m => m.NewsComponent) },
   { path: 'markets', title: 'Markets — CryptoPulse', loadComponent: () => import('./market-table/market-table.component').then(m => m.MarketTableComponent) },
+  { path: 'coin/:symbol', title: 'Coin — CryptoPulse', loadComponent: () => import('./coin/coin.component').then(m => m.CoinComponent) },
+  { path: 'briefing', title: 'Daily Briefing — CryptoPulse', loadComponent: () => import('./briefing/briefing.component').then(m => m.BriefingComponent) },
   { path: 'predictions', title: 'Prediction Markets — CryptoPulse', loadComponent: () => import('./markets/markets.component').then(m => m.MarketsComponent) },
   { path: 'investments', title: 'Investment Guide — CryptoPulse', loadComponent: () => import('./investments/investments.component').then(m => m.InvestmentsComponent) },
   { path: 'movements', title: 'Whale Movements — CryptoPulse', loadComponent: () => import('./movements/movements.component').then(m => m.MovementsComponent) },

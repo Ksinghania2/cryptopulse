@@ -23,7 +23,7 @@ import { CommonModule } from '@angular/common';
       padding: 20px;
       border: 1px solid var(--border);
       border-radius: 12px;
-      background: linear-gradient(145deg, #191e1c, #151918);
+      background: var(--surface);
     }
     .panel-heading {
       display: flex;
@@ -33,7 +33,7 @@ import { CommonModule } from '@angular/common';
     }
     .panel-heading .kicker {
       margin-bottom: 5px;
-      color: var(--muted);
+      color: var(--text-muted);
       font-size: .58rem;
     }
     .panel-heading h2 {
@@ -44,7 +44,7 @@ import { CommonModule } from '@angular/common';
     }
     .panel-heading > a {
       flex: 0 0 auto;
-      color: var(--muted);
+      color: var(--text-muted);
       font-size: .67rem;
       text-decoration: none;
     }

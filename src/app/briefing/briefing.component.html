@@ -1,0 +1,59 @@
+<div class="page">
+  <div class="head">
+    <div>
+      <p class="kicker">DAILY BRIEFING</p>
+      <h1>Today</h1>
+    </div>
+    <span class="updated" *ngIf="updatedAt">Updated {{ updatedAt | date:'medium' }}</span>
+  </div>
+
+  <app-state-message *ngIf="loading" type="loading">
+    <span class="skeleton" style="display:inline-block;width:140px;height:18px;"></span>
+  </app-state-message>
+
+  <app-state-message *ngIf="!loading && error" type="error">
+    {{ error }}
+    <div style="margin-top:10px;"><button class="btn" type="button" (click)="retry()">Retry</button></div>
+  </app-state-message>
+
+  <ng-container *ngIf="!loading && !error && data">
+    <div class="briefing-list">
+      <article class="card briefing-item" *ngFor="let item of data.items">
+        <div class="briefing-row">
+          <a class="symbol" [routerLink]="['/coin', item.symbol]">{{ item.symbol }}</a>
+          <span class="badge badge-up" *ngIf="item.move">Moved {{ item.move.pctChange | number:'1.2-2' }}%</span>
+          <span class="badge badge-blue" *ngIf="!item.move">Calm</span>
+        </div>
+        <h2 *ngIf="item.headline">{{ item.headline }}</h2>
+        <p class="simple" *ngIf="item.simple">{{ item.simple }}</p>
+        <a class="link" [routerLink]="['/coin', item.symbol]">See evidence →</a>
+      </article>
+    </div>
+
+    <div class="card subscribe-card">
+      <p class="kicker">GET IT DELIVERED</p>
+      <h2>Subscribe to the daily briefing</h2>
+      <div class="subscribe-form">
+        <label>Channel
+          <select [(ngModel)]="channel">
+            <option value="telegram">Telegram</option>
+            <option value="email">Email</option>
+          </select>
+        </label>
+        <label>{{ channel === 'telegram' ? 'Telegram chat id' : 'Email address' }}
+          <input type="text" [(ngModel)]="address" [placeholder]="channel === 'telegram' ? 'e.g. 123456789' : 'you@example.com'">
+        </label>
+        <label>Send hour
+          <input type="number" min="0" max="23" [(ngModel)]="sendHour">
+        </label>
+        <label>Timezone
+          <input type="text" [(ngModel)]="timezone">
+        </label>
+        <button class="btn btn-primary" type="button" (click)="subscribe()">Subscribe</button>
+        <button class="btn btn-ghost" type="button" (click)="unsubscribe()">Unsubscribe</button>
+      </div>
+      <p class="subscribe-note" *ngIf="subscribeMessage">{{ subscribeMessage }}</p>
+      <p class="disclaimer">Delivery requires a configured Telegram bot or email provider. Connect your wallet to save preferences.</p>
+    </div>
+  </ng-container>
+</div>

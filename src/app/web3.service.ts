@@ -116,4 +116,8 @@ export class Web3Service {
     const module = await import('ethers');
     return module.ethers as Ethers;
   }
+
+  getAuthToken(): string {
+    return this.authToken;
+  }
 }

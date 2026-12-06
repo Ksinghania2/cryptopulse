@@ -2,6 +2,18 @@
 
 CryptoPulse is a market dashboard built with Angular 17 and Spring Boot 3.5. It combines public crypto prices, selected macro-market data, RSS headlines, a third-party sentiment index, public prediction-market odds, and optional on-chain whale alerts.
 
+## Why is it moving?
+
+CryptoPulse now explains large price moves. Deterministic code detects moves and gathers evidence; an LLM (when configured) only writes the explanation, and every claim must cite evidence.
+
+- **Ingest** (`@Scheduled` + startup backfill): Binance klines, Cointelegraph/CoinDesk/Decrypt/The Block news (deduped by `url_hash`), Fear & Greed, and Polymarket odds are stored in a database (H2 locally, Postgres in production) via Spring Data JPA + Flyway.
+- **Move detector**: flags a coin/window when the return is a z-score outlier (≥ 2.5) versus rolling volatility and clears a floor, with a 3-hour cooldown.
+- **Retrieval**: builds an evidence pack (events labelled `E1..En` scored by time proximity, coin relevance, source weight) plus computed facts (move %, volume multiple, BTC's move).
+- **Explainer + validator**: generates a cited explanation once per move and caches it; a validator drops any driver that cites unknown evidence and falls back to "no clear catalyst". Page views never generate.
+- **Frontend**: `/coin/:symbol` (price, Simple/Pro explanation, evidence list, chart with move marker) and `/briefing` (today's briefing + subscribe controls).
+
+The LLM and Telegram delivery are optional and env-gated; without keys the explainer uses a deterministic, evidence-citing fallback.
+
 ## Stack
 
 - `src/`: Angular 17 standalone application, TypeScript, SCSS, Chart.js.
@@ -45,6 +57,15 @@ The Angular app listens on `http://localhost:4200`.
 - `GET /api/prices` — current crypto prices.
 - `GET /api/prices/stream` — Server-Sent Events price stream.
 - `GET /api/prices/klines` — historical OHLCV candles (query: `symbol`, `interval`, `from`, `to`).
+- `GET /api/prices/top` — top tickers by volume.
+- `GET /api/coins` — top coins.
+- `GET /api/coins/{sym}/explanation` — latest move + cited explanation (or `calm`).
+- `GET /api/coins/{sym}/moves?limit=` — recent moves.
+- `GET /api/coins/{sym}/timeline?from=&to=` — candles + evidence.
+- `GET /api/briefing/today?coins=BTC,ETH` — today's briefing.
+- `POST /api/briefing/subscribe`, `DELETE /api/briefing/subscribe` — wallet-auth briefing subscription.
+- `GET /api/me/watchlist`, `PUT /api/me/watchlist` — wallet-auth watchlist (persisted).
+- `GET /api/eval/summary` — latest evaluation numbers.
 - `GET /api/stocks/market-summary` and `GET /api/stocks/sentiment` — macro data and sentiment.
 - `GET /api/news` — RSS headlines.
 - `GET /api/markets` — read-only Polymarket odds.
@@ -55,6 +76,16 @@ The Angular app listens on `http://localhost:4200`.
 ## Configuration
 
 The Angular app reads the API base URL from `src/environments/environment.ts` (development) or `src/environments/environment.prod.ts` (production). For a production build, set `window.CRYPTOPULSE_API_URL` before the app bootstraps, or rely on the `/api` relative default.
+
+Backend environment variables:
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` / `DATABASE_USER` / `DATABASE_PASSWORD` | Postgres connection (defaults to a local H2 file). |
+| `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` | Enables LLM explanations; unset uses the deterministic fallback. |
+| `LLM_DAILY_CAP` | Max LLM calls per day (default 200). |
+| `TELEGRAM_BOT_TOKEN` | Enables Telegram briefing delivery. |
+| `INGEST_ENABLED` | Toggle scheduled ingestion (default true). |
 
 ## Docker
 

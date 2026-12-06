@@ -19,10 +19,10 @@ import { CommonModule } from '@angular/common';
       border-radius: 999px;
       text-transform: uppercase;
     }
-    .badge.gold { background: rgba(55, 114, 255, .2); color: var(--accent); }
-    .badge.blue { background: rgba(55, 114, 255, .2); color: var(--accent); }
-    .badge.red { background: rgba(237, 141, 130, .2); color: var(--down); }
-    .badge.green { background: rgba(131, 210, 160, .2); color: var(--up); }
+    .badge.gold { background: var(--accent-bg); color: var(--accent); }
+    .badge.blue { background: var(--accent-bg); color: var(--accent); }
+    .badge.red { background: var(--down-bg); color: var(--down); }
+    .badge.green { background: var(--up-bg); color: var(--up); }
   `]
 })
 export class BadgeComponent {

@@ -15,7 +15,7 @@ import { CommonModule } from '@angular/common';
       padding: 20px;
       border-radius: 9px;
       text-align: center;
-      color: var(--muted);
+      color: var(--text-muted);
       font-size: .88rem;
     }
     .state-message.loading { background-color: var(--surface); }

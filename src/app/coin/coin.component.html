@@ -1,0 +1,71 @@
+<div class="page">
+  <div class="head">
+    <div>
+      <p class="kicker">COIN EXPLANATION</p>
+      <h1>{{ symbol }}</h1>
+    </div>
+    <a class="btn btn-ghost" routerLink="/">← Today</a>
+  </div>
+
+  <app-state-message *ngIf="loading" type="loading">
+    <span class="skeleton" style="display:inline-block;width:160px;height:18px;"></span>
+    <span class="skeleton" style="display:block;width:100%;height:120px;margin-top:12px;"></span>
+  </app-state-message>
+
+  <app-state-message *ngIf="!loading && error" type="error">
+    {{ error }}
+    <div style="margin-top:10px;"><button class="btn" type="button" (click)="retry()">Retry</button></div>
+  </app-state-message>
+
+  <ng-container *ngIf="!loading && !error && data">
+    <div class="coin-header card">
+      <div>
+        <div class="coin-price">{{ formatPrice(price) }}</div>
+        <app-price-change *ngIf="change !== null" [price]="price ?? 0" [change]="change"></app-price-change>
+      </div>
+      <div class="coin-meta">
+        <span *ngIf="updatedAt" class="updated">Updated {{ updatedAt | date:'medium' }}</span>
+        <span class="badge badge-blue" *ngIf="data.status === 'calm'">Calm</span>
+        <span class="badge badge-up" *ngIf="data.status === 'move'">{{ move?.window }} move</span>
+      </div>
+    </div>
+
+    <div class="chart-card card" *ngIf="chartLine">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="chart-svg" role="img" aria-label="Price history">
+        <path [attr.d]="chartArea" class="chart-area"></path>
+        <path [attr.d]="chartLine" class="chart-line"></path>
+        <line *ngIf="markerX !== null" [attr.x1]="markerX" [attr.x2]="markerX" y1="0" y2="100" class="chart-marker"></line>
+      </svg>
+    </div>
+
+    <div class="card explanation-card" *ngIf="data.status === 'move' && explanation; else calmCard">
+      <div class="explanation-head">
+        <h2>{{ explanation.headline }}</h2>
+        <div class="segmented">
+          <button type="button" [class.active]="mode === 'simple'" (click)="mode = 'simple'">Simple</button>
+          <button type="button" [class.active]="mode === 'pro'" (click)="mode = 'pro'">Pro</button>
+        </div>
+      </div>
+      <p class="explanation-text">{{ mode === 'simple' ? explanation.simpleText : explanation.proText }}</p>
+      <p class="confidence">Confidence: {{ explanation.confidence }} · Model: {{ explanation.model }}</p>
+
+      <div class="evidence" *ngIf="evidence.length">
+        <p class="kicker">EVIDENCE</p>
+        <ul>
+          <li *ngFor="let e of evidence">
+            <a [href]="e.url" target="_blank" rel="noopener noreferrer">{{ e.id }} · {{ e.title }}</a>
+            <span class="evidence-meta">{{ e.source }} · {{ formatTime(e.ts) }}</span>
+          </li>
+        </ul>
+      </div>
+      <p class="disclaimer">Possible drivers, not proven causes. Not trading advice.</p>
+    </div>
+
+    <ng-template #calmCard>
+      <div class="card">
+        <h2>No significant move detected</h2>
+        <p class="muted">{{ data.message || 'This coin is calm in the stored window.' }}</p>
+      </div>
+    </ng-template>
+  </ng-container>
+</div>

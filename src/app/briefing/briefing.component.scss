@@ -1,0 +1,76 @@
+.updated { color: var(--text-muted); font-size: .75rem; }
+
+.briefing-list {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.briefing-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.symbol {
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.briefing-item h2 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.simple {
+  color: var(--text-muted);
+  line-height: 1.5;
+  font-size: .85rem;
+}
+
+.link {
+  display: inline-block;
+  margin-top: 8px;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: .8rem;
+}
+
+.subscribe-card h2 {
+  margin: 4px 0 16px;
+  font-size: 1.1rem;
+}
+
+.subscribe-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.subscribe-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: .72rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.subscribe-form input,
+.subscribe-form select {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--text);
+}
+
+.subscribe-note {
+  margin-top: 12px;
+  font-size: .82rem;
+  color: var(--accent);
+}

@@ -11,15 +11,16 @@
 - EIP-191 wallet connect (MetaMask) with server-side challenge.
 - PWA with PNG icons, manifest, and offline app shell.
 - Per-route page titles and a real 404 page.
+- Top-50 market table with watchlist (persisted per wallet).
+- "Why is it moving?": DB (H2/Postgres) + Flyway, scheduled ingestion + backfill, deterministic move detector, evidence retrieval, cited explainer with validator and "no clear catalyst" fallback, `/coin/:symbol` and `/briefing` pages.
 
 ## Next
+- LLM explanations via Anthropic (env-gated) and Telegram briefing delivery.
 - Replace session-only BTC sparkline with real klines history on Home.
-- Add a top-50 market table with sparklines, volume, sort, and search.
-- Add a watchlist/favorites feature tied to the wallet.
 - Add skeleton loaders and retry buttons across all data panels.
 - Add a "waking up the server…" state for Render cold starts.
 - Consolidate thin pages (Analytics, Market factors) into Markets/Charts.
-- Add ESLint, Prettier, Dependabot, and Lighthouse CI.
+- Evaluation harness (groundedness, timing hit rate) and an About page.
 - Upgrade Angular 17 to a supported LTS.
 
 ## Not planned

@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule, CurrencyPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { timer } from 'rxjs';
-import { MarketService } from '../market.service';
+import { MarketService, TopTicker } from '../market.service';
 import { WatchlistService } from '../watchlist.service';
 import { StateMessageComponent } from '../shared';
 
@@ -47,9 +47,9 @@ export class MarketTableComponent implements OnInit {
   load() {
     this.loading = true;
     this.marketService.getTopTickers(50).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (data: any[]) => {
+      next: (data: TopTicker[]) => {
         const prev = new Map(this.assets.map(a => [a.symbol, a.price]));
-        this.assets = (data || []).map((d: any) => ({
+        this.assets = (data || []).map((d: TopTicker) => ({
           symbol: d.symbol || '',
           price: d.price || '',
           change: d.change || '',

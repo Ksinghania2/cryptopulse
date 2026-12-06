@@ -19,6 +19,46 @@ export interface LivePrice {
   volume?: string;
 }
 
+export interface MacroStock {
+  symbol: string;
+  price: string;
+  change: string;
+  up: boolean | null;
+}
+
+export interface Sentiment {
+  score: number;
+  label: string;
+  trend: 'up' | 'down' | 'same';
+  available: boolean;
+  source: string;
+  updatedAt: number | null;
+}
+
+export interface PredictionMarket {
+  event: string;
+  yesPercent: number;
+  noPercent: number;
+  volume: string;
+  sourceUrl: string;
+}
+
+export interface Kline {
+  t: number;
+  o: number;
+  h: number;
+  l: number;
+  c: number;
+}
+
+export interface TopTicker {
+  symbol: string;
+  price: string;
+  change: string;
+  up: boolean;
+  volume: string;
+}
+
 interface BinanceTicker {
   symbol: string;
   lastPrice: string;
@@ -119,18 +159,18 @@ export class MarketService {
   }
 
   // --- FEATURE B: MACRO STOCKS (Java -> Yahoo) ---
-  getMacroStocks(): Observable<any> {
-    return this.http.get(`${this.javaUrl}/stocks/market-summary`);
+  getMacroStocks(): Observable<MacroStock[]> {
+    return this.http.get<MacroStock[]>(`${this.javaUrl}/stocks/market-summary`);
   }
 
   // --- FEATURE C: FEAR & GREED INDEX (Java -> Alternative.me) ---
-  getSentiment(): Observable<any> {
-    return this.http.get(`${this.javaUrl}/stocks/sentiment`).pipe(
+  getSentiment(): Observable<Sentiment> {
+    return this.http.get<Sentiment>(`${this.javaUrl}/stocks/sentiment`).pipe(
       catchError(backendError => this.http.get<AlternativeMeSentimentResponse>(
         'https://api.alternative.me/fng/',
         { params: { limit: '2', format: 'json' } }
       ).pipe(
-        map(response => {
+        map((response): Sentiment => {
           const [current, previous] = response.data;
           if (!current) throw new Error('Public sentiment feed returned no entries.');
           const score = Number(current.value);
@@ -171,19 +211,19 @@ export class MarketService {
   }
 
   // --- FEATURE E: READ-ONLY POLYMARKET ODDS ---
-  getPredictions(): Observable<any[]> {
-    return this.http.get<any[]>(`${this.javaUrl}/markets`);
+  getPredictions(): Observable<PredictionMarket[]> {
+    return this.http.get<PredictionMarket[]>(`${this.javaUrl}/markets`);
   }
 
   // --- FEATURE F: HISTORICAL KLINES (Binance via backend) ---
-  getKlines(symbol: string, interval: string, from: number, to: number): Observable<any[]> {
-    return this.http.get<any[]>(`${this.javaUrl}/prices/klines`, {
+  getKlines(symbol: string, interval: string, from: number, to: number): Observable<Kline[]> {
+    return this.http.get<Kline[]>(`${this.javaUrl}/prices/klines`, {
       params: { symbol, interval, from: String(from), to: String(to) }
     });
   }
 
   // --- FEATURE G: TOP 50 TICKERS (Binance via backend) ---
-  getTopTickers(limit = 50): Observable<any[]> {
-    return this.http.get<any[]>(`${this.javaUrl}/prices/top`, { params: { limit: String(limit) } });
+  getTopTickers(limit = 50): Observable<TopTicker[]> {
+    return this.http.get<TopTicker[]>(`${this.javaUrl}/prices/top`, { params: { limit: String(limit) } });
   }
 }

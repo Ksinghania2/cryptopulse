@@ -25,7 +25,7 @@ import { CommonModule } from '@angular/common';
     }
     .price-change span.up { color: var(--up); }
     .price-change span.down { color: var(--down); }
-    .price-change span.neutral { color: var(--muted); }
+    .price-change span.neutral { color: var(--text-muted); }
   `]
 })
 export class PriceChangeComponent {

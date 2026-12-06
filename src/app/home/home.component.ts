@@ -4,12 +4,11 @@ import { CommonModule, CurrencyPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { timer } from 'rxjs';
 import { WhaleFeed, WhaleService, WhaleTransaction } from '../whale.service';
-import { MarketService, CryptoNews, LivePrice } from '../market.service';
+import { MarketService, CryptoNews, LivePrice, MacroStock, Sentiment, PredictionMarket } from '../market.service';
 import { Web3Service } from '../web3.service';
 import { PriceChangeComponent, StateMessageComponent } from '../shared';
 
 interface MarketIndex { symbol: string; price: string; change: string; up: boolean | null; }
-interface PredictionMarket { event: string; yesPercent: number; noPercent: number; volume: string; sourceUrl: string; }
 
 @Component({
   selector: 'app-home',
@@ -29,7 +28,7 @@ export class HomeComponent implements OnInit {
   whales: WhaleTransaction[] = [];
   cryptoMarket: LivePrice[] = [];
   stockMarket: MarketIndex[] = [];
-  sentiment = { score: 0, label: 'Loading...', trend: 'same', available: false, source: 'Alternative.me', updatedAt: null as number | null };
+  sentiment: Sentiment = { score: 0, label: 'Loading...', trend: 'same', available: false, source: 'Alternative.me', updatedAt: null };
   newsArticles: CryptoNews[] = [];
   predictionMarkets: PredictionMarket[] = [];
   portfolio: { symbol: string; amount: number; value: number }[] = [];
@@ -133,8 +132,8 @@ export class HomeComponent implements OnInit {
       }
     });
     this.marketService.getMacroStocks().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (data: any) => {
-        this.stockMarket = (data || []).map((s: any) => ({
+      next: (data: MacroStock[]) => {
+        this.stockMarket = (data || []).map((s: MacroStock) => ({
           symbol: s.symbol || '',
           price: s.price || '',
           change: s.change || '',
@@ -146,7 +145,7 @@ export class HomeComponent implements OnInit {
       error: () => { this.stocksLoading = false; this.stocksError = 'Market indices could not be loaded.'; }
     });
     this.marketService.getSentiment().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (data: any) => { this.sentiment = { score: data.score, label: data.label, trend: data.trend || 'same', available: data.available !== false, source: data.source || 'Alternative.me', updatedAt: data.updatedAt || null }; this.isLoadingSentiment = false; this.sentimentError = ''; },
+      next: (data: Sentiment) => { this.sentiment = { score: data.score, label: data.label, trend: data.trend || 'same', available: data.available !== false, source: data.source || 'Alternative.me', updatedAt: data.updatedAt || null }; this.isLoadingSentiment = false; this.sentimentError = ''; },
       error: () => { this.isLoadingSentiment = false; this.sentimentError = 'Sentiment is unavailable.'; }
     });
     this.loadNews();
@@ -166,8 +165,8 @@ export class HomeComponent implements OnInit {
   loadPredictions() {
     this.isLoadingPredict = true;
     this.marketService.getPredictions().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (data: any[]) => {
-        this.predictionMarkets = (data || []).map((m: any) => ({
+      next: (data: PredictionMarket[]) => {
+        this.predictionMarkets = (data || []).map((m: PredictionMarket) => ({
           event: m.event || '',
           yesPercent: Number(m.yesPercent) || 0,
           noPercent: Number(m.noPercent) || 0,
